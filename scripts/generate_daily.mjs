@@ -200,7 +200,7 @@ async function runRadarAndDraft({
       role: 'user',
       content: [
         `请严格依据下方提供的一手真实素材，完成「${section.name}」的完整播报条目。`,
-        `目标体量：${section.targetItemsLabel}（硬底线至少 ${section.minItems} 条，总字数至少 ${section.minChars} 字，重点深讲至少 ${section.minDeepItems} 条）。`,
+        `目标体量：${section.targetItemsLabel}（硬底线至少 ${section.minItems} 条，总字数至少 ${section.minChars} 字，重点深讲至少 ${section.minDeepItems} 条；精选即可，尽量不超过目标上限太多，避免听觉疲劳）。`,
         '',
         `采编规则：\n${section.editorialBrief}`,
         '',
@@ -249,13 +249,15 @@ async function runRadarAndDraft({
       ...items.map((e) => e.titleKey),
     ].filter(Boolean);
 
-    const canReuseRssOnly = !feedConfig?.alwaysWebSearch && rssItems.length >= section.minItems && retriesUsed === 1;
-    const supplementPrompt = canReuseRssOnly
-      ? `${buildSupplementPrompt(section, evaluation, existingKeys)}\n\n请优先从以下还未选用的一手订阅素材里挖掘并扩写补足（不要重复已写事件，也不要编造）：\n${rssDigestText}`
+    const canReuseLocalContext =
+      (rssItems.length + radarCandidates.length >= section.minItems) ||
+      (evaluation.itemCount >= section.minItems && evaluation.charCount >= section.minChars * 0.85);
+    const supplementPrompt = canReuseLocalContext
+      ? `${buildSupplementPrompt(section, evaluation, existingKeys)}\n\n不要重复联网乱搜，请直接基于已抓取到的真实素材补写并把重点条目讲透（不要重复已写事件，也不要编造）：\n${radarContext.slice(0, 14000)}`
       : buildSupplementPrompt(section, evaluation, existingKeys);
 
     try {
-      const fixRes = canReuseRssOnly
+      const fixRes = canReuseLocalContext
         ? await callOpenRouter({
             apiKey,
             baseUrl: settings.openrouter.baseUrl,
@@ -333,7 +335,7 @@ async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model, ge
       '今日已覆盖新闻清单：',
       allTitles.map((t) => `- ${t}`).join('\n'),
       '',
-      '如果发现真正遗漏的重磅新闻，请按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
+      '如果发现真正遗漏的重磅新闻，最多只补录最关键的三条，并按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
       '<<<ITEM>>>',
       '目标板块：全球政经与地缘 或 全球金融与财经 或 亚太与海外华语 或 中国大陆突发与社会热点 或 人工智能产业',
       '层级：重点深讲 或 快讯速览',

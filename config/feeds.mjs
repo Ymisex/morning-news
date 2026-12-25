@@ -73,7 +73,6 @@ export const SECTION_FEEDS = {
       { name: '麻省理工科技评论', url: 'https://www.technologyreview.com/feed/' },
       { name: '开放人工智能公司官网', url: 'https://openai.com/news/rss.xml' },
       { name: '抱抱脸社区博客', url: 'https://huggingface.co/blog/feed.xml' },
-      { name: '导入人工智能通讯', url: 'https://importai.substack.com/feed' },
       { name: '技术艺术网实验室', url: 'https://feeds.arstechnica.com/arstechnica/technology-lab' },
       { name: '人工智能开源与评测聚合', url: 'https://news.google.com/rss/search?q=AI+open+source+OR+benchmark+OR+GitHub+OR+%22Hugging+Face%22+when:2d&hl=en-US&gl=US&ceid=US:en' },
     ],

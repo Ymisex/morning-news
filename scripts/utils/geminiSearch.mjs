@@ -1,9 +1,10 @@
 const GEMINI_TIMEOUT_MS = 90000;
+let geminiUnavailableForRun = false;
 
 /**
  * Calls Google AI Studio Gemini API with native Google Search Grounding.
- * Works on the free tier for legacy 2.5 models (`gemini-2.5-flash-lite` /
- * `gemini-2.5-flash`), keeping daily live search cost at $0.
+ * If quota/429 hits once in a run, short-circuits subsequent calls in the
+ * same run to avoid wasted latency and noisy errors.
  */
 export async function searchWithGeminiGrounding({
   apiKey,
@@ -14,6 +15,9 @@ export async function searchWithGeminiGrounding({
 }) {
   if (!apiKey) {
     throw new Error('未配置 GEMINI_API_KEY');
+  }
+  if (geminiUnavailableForRun) {
+    throw new Error('本轮已跳过 Google 免费搜索（配额或模型限制）');
   }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -61,6 +65,9 @@ export async function searchWithGeminiGrounding({
           systemInstruction,
           prompt,
         });
+      }
+      if (res.status === 403 || res.status === 404 || res.status === 429) {
+        geminiUnavailableForRun = true;
       }
       throw new Error(`Gemini Search HTTP ${res.status}：${detail}`);
     }
