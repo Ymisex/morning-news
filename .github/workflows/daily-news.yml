@@ -4,7 +4,7 @@ on:
   schedule:
     # UTC 13:30 = 旧金山夏令时 06:30 / 冬令时 05:30（全年稳稳赶在旧金山 08:00 前出稿）
     - cron: '30 13 * * *'
-  # 允许你在 GitHub 网页上随时点「Run workflow」手动试跑一次
+  # 允许你在 GitHub 网页上随时点「Run workflow」手动试跑或免费刷新书源网址
   workflow_dispatch:
     inputs:
       force_weekday:
@@ -16,11 +16,14 @@ on:
           - ''
           - Saturday
           - Sunday
+      rebuild_site_only:
+        description: '只刷新书源与目录网址（不调用 AI、零费用）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: daily-news-pipeline
@@ -39,7 +42,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: 自动计算 GitHub Pages 网址并执行顺序采编流水线
+      - name: 执行顺序采编流水线（或零费用刷新书源网址）
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
@@ -48,14 +51,20 @@ jobs:
           OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
           OPENROUTER_EDITOR_MODEL: ${{ vars.OPENROUTER_EDITOR_MODEL }}
           FORCE_WEEKDAY: ${{ github.event.inputs.force_weekday }}
+          REBUILD_SITE_ONLY: ${{ github.event.inputs.rebuild_site_only }}
         run: |
+          if [ "$REBUILD_SITE_ONLY" = "true" ]; then
+            echo "仅刷新目录与阅读书源网址（零费用）..."
+            node scripts/build_site.mjs
+            exit 0
+          fi
           if [ -z "$OPENROUTER_API_KEY" ]; then
             echo "::error::未检测到 OPENROUTER_API_KEY！请前往仓库 Settings -> Secrets and variables -> Actions 中添加。"
             exit 1
           fi
           node scripts/generate_daily.mjs
 
-      - name: 保存当日纯文字新闻与历史去重索引
+      - name: 提交更新（Cloudflare Workers 将自动发布到 news.fumi.qzz.io）
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -63,19 +72,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "今日内容无变化，跳过提交。"
           else
-            git commit -m "chore: 自动更新每日新闻稿与阅读书源 [skip ci]"
+            git commit -m "chore: 自动更新每日新闻稿与阅读书源"
             git pull --rebase origin main || true
             git push
           fi
-
-      - name: 配置 GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: 上传纯静态网页与书源目录
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: 发布到 GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

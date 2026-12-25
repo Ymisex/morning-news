@@ -3,7 +3,7 @@
   "bookAuthor": "朝闻 AI 编辑部",
   "bookDescription": "每天旧金山时间早上八点前自动更新的全球与中文定制新闻播报稿。按「开场钩子、重点深讲、快讯速览、自然串场、温暖结语」编排，纯文字零广告，专为「阅读」搭配微软晓晓朗读优化。周六加播全球前沿科学突破周报，周日加播中日韩美二次元产业周报。",
   "timezone": "America/Los_Angeles",
-  "siteBaseUrl": "https://ymisex.github.io/morning-news",
+  "siteBaseUrl": "https://news.fumi.qzz.io",
   "openrouter": {
     "baseUrl": "https://openrouter.ai/api/v1",
     "model": "anthropic/claude-haiku-5.5",
