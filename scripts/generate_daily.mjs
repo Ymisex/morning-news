@@ -1,0 +1,643 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getSectionsForWeekday } from '../config/sections.mjs';
+import { rebuildSiteArtifacts } from './build_site.mjs';
+import { callOpenRouter, extractJsonObject } from './utils/openrouter.mjs';
+import { buildSupplementPrompt, evaluateSectionQuality } from './utils/qualityGate.mjs';
+import { getLocalDateInfo, subtractDaysIso } from './utils/time.mjs';
+import { joinForXiaoxiao } from './utils/xiaoxiaoSanitizer.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+const SITE_DIR = path.join(ROOT_DIR, 'site');
+const DATA_DIR = path.join(SITE_DIR, 'data');
+const ISSUES_DIR = path.join(DATA_DIR, 'issues');
+const HISTORY_PATH = path.join(DATA_DIR, 'history_events.json');
+const SETTINGS_PATH = path.join(ROOT_DIR, 'config', 'settings.json');
+
+const IS_DEMO = process.argv.includes('--demo');
+
+async function loadHistory(cutoffIso) {
+  try {
+    const raw = await fs.readFile(HISTORY_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    return (Array.isArray(parsed.events) ? parsed.events : []).filter((e) => e.date >= cutoffIso);
+  } catch {
+    return [];
+  }
+}
+
+async function saveHistory(events) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(
+    HISTORY_PATH,
+    JSON.stringify({ updatedAt: new Date().toISOString(), events: events.slice(-600) }, null, 2),
+    'utf8'
+  );
+}
+
+function buildSectionSystemPrompt(dateInfo, section) {
+  return [
+    `你是「朝闻晨报」的资深专业编辑，负责「${section.name}」板块。`,
+    `当前基准时间是美国旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}，本地时刻约${dateInfo.displayTime}。检索范围严格限定为${section.timeRangeLabel}。`,
+    '',
+    '【最高真实性红线】',
+    '所有新闻必须来自你通过联网搜索真实查到的报道，严禁为了凑条数而编造新闻、虚构数据或使用旧闻充数。',
+    '',
+    '【微软晓晓听书硬性格式（每条 text 字段必须严格遵守）】',
+    '1. 只输出简体中文纯文本，像专业新闻主播面对面自然讲述，不要使用机械官腔，也不要自己添加“现在开始为您播报”。',
+    '2. 严禁出现星号、井号、短横线列表符、方括号、圆括号、斜杠、竖线表格、网址链接、停顿标签或任何表情符号。',
+    '3. 消除中英混读突变：所有英文媒体、机构、公司、模型、平台名与缩写一律译成标准中文全称（如开放人工智能公司、英伟达、英国广播公司、路透社、国际货币基金组织、人工智能）。',
+    '4. 所有数字范围、日期、版本号、小数点、基点、百分比与货币金额一律写成中文口语读法（例如二十到二十五条、下跌百分之一点一、二十五个基点、九十点五七美元），避免阿拉伯数字和连字符。',
+    '5. 每句话保持在十五到三十个汉字左右，多用中文全角逗号和句号自然断句，每条 text 只写成一个完整自然段，内部不要换行。',
+    '6. 句末用自然口语带出信源（例如据路透社和华尔街日报报道），若多方立场或数据有分歧请直接点出。',
+  ].join('\n');
+}
+
+async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, coveredToday, historyEvents }) {
+  const historyBlock = historyEvents.length
+    ? historyEvents.slice(-80).map((e) => `- ${e.titleKey}`).join('\n')
+    : '（暂无近期历史记录）';
+  const todayBlock = coveredToday.length
+    ? coveredToday.map((e) => `- ${e.titleKey}`).join('\n')
+    : '（当前是今日第一个板块）';
+
+  // Step A: Headline & Hotlist Radar first to prevent missing major breaking news
+  const radarMessages = [
+    {
+      role: 'system',
+      content: '你是新闻雷达检索助手。请先充分使用联网搜索工具排查过去窗口内的核心头条、二线重要新闻和热榜，不要提前写长篇播报稿，只输出真实的候选事件清单 JSON。',
+    },
+    {
+      role: 'user',
+      content: [
+        `目标板块：${section.name}（时间范围：${section.timeRangeLabel}，旧金山时间基准：${dateInfo.displayDate} ${dateInfo.weekdayZh}）`,
+        `推荐检索方向：\n${section.radarQueries.map((q) => `- ${q}`).join('\n')}`,
+        `本板块目标体量：${section.targetItemsLabel}`,
+        `采编细则：\n${section.editorialBrief}`,
+        '',
+        `今日前面板块已覆盖事件（请勿重复列出同角度事件，但重大突发如有新角度请标注为新进展）：\n${todayBlock}`,
+        `最近七天已播报过背景的事件（仅在有实质新进展时保留）：\n${historyBlock}`,
+        '',
+        '请先充分联网检索，返回至少覆盖目标条数的候选事件清单 JSON：',
+        '{',
+        '  "candidates": [',
+        '    { "titleKey": "简洁中文事件名", "category": "子类别", "tier": "deep 或 brief", "sources": ["中文信源"], "newAngle": "核心事实与最新增量简述" }',
+        '  ]',
+        '}',
+      ].join('\n'),
+    },
+  ];
+
+  console.log(`  [雷达扫描] ${section.name}...`);
+  const radarRes = await callOpenRouter({
+    apiKey,
+    baseUrl: settings.openrouter.baseUrl,
+    model,
+    messages: radarMessages,
+    enableWebSearch: settings.openrouter.enableWebSearch,
+    temperature: 0.25,
+    maxTokens: 4200,
+  });
+
+  let candidates = [];
+  try {
+    const parsedRadar = extractJsonObject(radarRes.content);
+    candidates = Array.isArray(parsedRadar.candidates) ? parsedRadar.candidates : [];
+  } catch (err) {
+    console.warn(`  [雷达 JSON 解析容错] ${section.name}：${err.message}，将直接带文本进写稿阶段。`);
+  }
+
+  // Step B: Write polished broadcast items grounded in radar candidates
+  const draftMessages = [
+    { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
+    {
+      role: 'user',
+      content: [
+        `请根据以下采编规则与热点雷达清单，完成「${section.name}」的完整播报条目。`,
+        `目标体量：${section.targetItemsLabel}（硬底线至少 ${section.minItems} 条，总字数至少 ${section.minChars} 字，重点深讲至少 ${section.minDeepItems} 条）。`,
+        '',
+        `采编规则：\n${section.editorialBrief}`,
+        '',
+        `雷达候选事件清单：\n${candidates.length ? JSON.stringify(candidates, null, 2) : radarRes.content.slice(0, 6000)}`,
+        '',
+        `今日前面板块已覆盖清单（严格去重）：\n${todayBlock}`,
+        '',
+        '若发现候选清单仍不足目标条数或漏掉必含子项，请继续使用联网搜索补足真实事件，绝不凑数或编造。',
+        '请只输出一个合法 JSON 对象：',
+        '{',
+        '  "items": [',
+        '    {',
+        '      "category": "子类别名称",',
+        '      "tier": "deep 或 brief",',
+        '      "titleKey": "简洁中文事件名（用于去重）",',
+        '      "text": "完整播报正文（单段、无换行、无符号、口语数字、含信源）",',
+        '      "sources": ["中文信源名"]',
+        '    }',
+        '  ]',
+        '}',
+      ].join('\n'),
+    },
+  ];
+
+  console.log(`  [正式采编] ${section.name}（雷达候选 ${candidates.length} 条）...`);
+  const draftRes = await callOpenRouter({
+    apiKey,
+    baseUrl: settings.openrouter.baseUrl,
+    model,
+    messages: draftMessages,
+    enableWebSearch: settings.openrouter.enableWebSearch,
+    temperature: settings.openrouter.temperature,
+    maxTokens: settings.openrouter.maxTokensPerCall,
+  });
+
+  const parsedDraft = extractJsonObject(draftRes.content);
+  let items = Array.isArray(parsedDraft.items) ? parsedDraft.items : [];
+  let evaluation = evaluateSectionQuality(section, items);
+  let retriesUsed = 0;
+
+  // Step C: Hard Quality Gate with automatic targeted retry (up to maxRetriesPerSection)
+  const maxRetries = Number(settings.quality.maxRetriesPerSection ?? 2);
+  while (!evaluation.passed && retriesUsed < maxRetries) {
+    retriesUsed += 1;
+    console.warn(`  [质检打回 第${retriesUsed}次] ${section.name}：${evaluation.issues.join('；')}`);
+    const existingKeys = [
+      ...coveredToday.map((e) => e.titleKey),
+      ...items.map((e) => e.titleKey),
+    ].filter(Boolean);
+
+    const fixRes = await callOpenRouter({
+      apiKey,
+      baseUrl: settings.openrouter.baseUrl,
+      model,
+      messages: [
+        { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
+        { role: 'user', content: buildSupplementPrompt(section, evaluation, existingKeys) },
+      ],
+      enableWebSearch: settings.openrouter.enableWebSearch,
+      temperature: 0.3,
+      maxTokens: 4500,
+    });
+
+    try {
+      const parsedFix = extractJsonObject(fixRes.content);
+      const extra = Array.isArray(parsedFix.items) ? parsedFix.items : [];
+      const seenKeys = new Set(items.map((x) => String(x.titleKey || '').trim()));
+      for (const candidate of extra) {
+        const key = String(candidate.titleKey || '').trim();
+        if (candidate.text && (!key || !seenKeys.has(key))) {
+          items.push(candidate);
+          if (key) seenKeys.add(key);
+        }
+      }
+    } catch (err) {
+      console.warn(`  [补写解析失败] ${section.name}：${err.message}`);
+    }
+
+    evaluation = evaluateSectionQuality(section, items);
+  }
+
+  console.log(
+    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | 补写 ${retriesUsed} 次`
+  );
+
+  return {
+    sectionId: section.id,
+    sectionName: section.name,
+    items,
+    qa: { ...evaluation, retriesUsed, radarCandidateCount: candidates.length },
+  };
+}
+
+async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model }) {
+  const allTitles = sectionsData.flatMap((s) => s.items.map((i) => `[${s.sectionName}] ${i.titleKey}`));
+  console.log('  [漏网热点复核官] 正在全网复查是否有遗漏重磅头条或中国民生热点...');
+
+  const res = await callOpenRouter({
+    apiKey,
+    baseUrl: settings.openrouter.baseUrl,
+    model,
+    enableWebSearch: settings.openrouter.enableWebSearch,
+    temperature: 0.25,
+    maxTokens: 3200,
+    messages: [
+      {
+        role: 'system',
+        content:
+          '你是「朝闻晨报」总值班漏网热点复核官。请用联网搜索检查过去二十四小时全球重大突发头条、科技AI大事件以及中国国内民生热榜（就业物价、医疗教育、欠薪维权、灾害事故、普通人疾苦，排除娱乐体育），对照已写清单找出真正遗漏的重磅新闻。若没有重大遗漏，返回空数组，绝不硬凑或编造。',
+      },
+      {
+        role: 'user',
+        content: [
+          `基准日期（旧金山时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
+          '今日已覆盖新闻清单：',
+          allTitles.map((t) => `- ${t}`).join('\n'),
+          '',
+          '请输出严格 JSON：',
+          '{',
+          '  "missingItems": [',
+          '    { "targetSectionId": "global-politics | global-finance | asia-pacific | china-mainland | ai-industry", "category": "漏网补录", "tier": "deep 或 brief", "titleKey": "事件名", "text": "完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）", "sources": ["中文信源"] }',
+          '  ]',
+          '}',
+        ].join('\n'),
+      },
+    ],
+  });
+
+  try {
+    const parsed = extractJsonObject(res.content);
+    const missing = Array.isArray(parsed.missingItems) ? parsed.missingItems : [];
+    let added = 0;
+    for (const item of missing) {
+      if (!item?.text) continue;
+      const target = sectionsData.find((s) => s.sectionId === item.targetSectionId) || sectionsData[0];
+      target.items.push({
+        category: item.category || '热点补录',
+        tier: item.tier || 'brief',
+        titleKey: item.titleKey || '漏网热点',
+        text: item.text,
+        sources: Array.isArray(item.sources) ? item.sources : [],
+      });
+      target.qa.itemCount = target.items.length;
+      added += 1;
+    }
+    console.log(`  [漏网热点复核完成] 补录 ${added} 条重要遗漏热点。`);
+    return added;
+  } catch (err) {
+    console.warn(`  [漏网复核解析跳过] ${err.message}`);
+    return 0;
+  }
+}
+
+async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model }) {
+  const highlights = sectionsData.map((s) => {
+    const top = s.items.slice(0, 3).map((i) => i.titleKey).join('、');
+    return `${s.sectionName}（共${s.items.length}条）：重点有${top}`;
+  });
+
+  const editorModel = settings.openrouter.editorModel || model;
+  console.log('  [总主编串联] 正在撰写统一开场钩子、板块自然串场与温暖收尾...');
+
+  const res = await callOpenRouter({
+    apiKey,
+    baseUrl: settings.openrouter.baseUrl,
+    model: editorModel,
+    enableWebSearch: false,
+    temperature: 0.55,
+    maxTokens: 1600,
+    messages: [
+      {
+        role: 'system',
+        content: [
+          '你是资深早间新闻播客主播兼总主编。你要把多个板块自然串成一整档听起来像真人面对面聊天的晨间新闻广播，彻底消除机械拼接感。',
+          '要求：',
+          '1. 严禁出现星号、井号、括号、斜杠、阿拉伯数字、英文缩写或任何符号，全部写成适合微软晓晓朗读的简体中文口语。',
+          '2. 开场先用亲切问候加上旧金山当地日期和星期，然后用三十到四十秒的篇幅自然点出今天最值得先知道的三件大事作为开场钩子，再引出第一个板块。',
+          '3. 每个板块之间的过渡语一到两句，自然承上启下，不要生硬重复“现在开始为您播报”。',
+          '4. 结尾温暖克制，提醒听众保重身体或祝愿一天顺利，并说明明天早上八点前继续相见。',
+          '5. 每段保持十五到三十个汉字自然短句，无换行。',
+        ].join('\n'),
+      },
+      {
+        role: 'user',
+        content: [
+          `节目名称：${settings.showName}`,
+          `今日旧金山时间：${dateInfo.spokenDate}，${dateInfo.weekdayZh}`,
+          `今日各板块概要：\n${highlights.join('\n')}`,
+          '',
+          '请输出合法 JSON 对象：',
+          '{',
+          '  "opening": "统一开场白与今日三件头条钩子（一段到两段可放进字符串数组，也可以是单个字符串）",',
+          '  "transitions": { "板块sectionId": "进入该板块前的一到两句主播自然串场语" },',
+          '  "closing": "结尾温暖收尾语（一段）"',
+          '}',
+          `需要生成 transitions 的 sectionId 顺序：${sectionsData.map((s) => s.sectionId).join('、')}`,
+        ].join('\n'),
+      },
+    ],
+  });
+
+  try {
+    const parsed = extractJsonObject(res.content);
+    return {
+      opening: String(parsed.opening || '').trim(),
+      transitions: parsed.transitions && typeof parsed.transitions === 'object' ? parsed.transitions : {},
+      closing: String(parsed.closing || '').trim(),
+    };
+  } catch (err) {
+    console.warn(`  [总主编串联兜底] ${err.message}`);
+    return buildFallbackGlue(sectionsData, dateInfo, settings);
+  }
+}
+
+function buildFallbackGlue(sectionsData, dateInfo, settings) {
+  const firstTopics = sectionsData.slice(0, 3).map((s) => s.items[0]?.titleKey).filter(Boolean).join('，');
+  const transitions = {};
+  sectionsData.forEach((s, idx) => {
+    transitions[s.sectionId] = idx === 0
+      ? `首先，我们来看看今天的${s.name}动态。`
+      : `说完前面的消息，接下来我们把视线转向${s.name}。`;
+  });
+  return {
+    opening: `早上好，欢迎收听${settings.showName}，今天是旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}。在正式进入各个板块之前，今天最值得你先留意的是这几件事，${firstTopics}。下面我们一件件慢慢说。`,
+    transitions,
+    closing: `以上就是今天${settings.showName}的全部内容，感谢你的收听。愿你今天心情轻快、一切顺利，我们明天早上继续相见。`,
+  };
+}
+
+function buildDemoIssue(dateInfo, settings) {
+  const sectionsData = [
+    {
+      sectionId: 'global-politics',
+      sectionName: '全球政经与地缘',
+      items: [
+        {
+          category: '全球地缘与安全',
+          tier: 'deep',
+          titleKey: '示例欧洲安全峰会讨论供应链与能源韧性',
+          text: '这是一条演示样刊报道，用来帮你提前感受排版和微软晓晓朗读的节奏。多家欧洲主要经济体在安全会议上强调，未来一年将把能源储备、关键矿产和电网防护纳入统一协调框架，避免单一线路中断引发连锁冲击。会议同时提到，各成员国在财政分摊比例上仍有分歧，后续细节仍需多轮部长级磋商敲定，据路透社和金融时报报道。',
+          sources: ['路透社', '金融时报'],
+        },
+        {
+          category: '美国与欧美政经',
+          tier: 'brief',
+          titleKey: '示例国会围绕基础设施预算展开新一轮表决',
+          text: '美国国会围绕新一年度跨州电网与交通更新预算进入关键谈判期，支持方强调可以拉动制造业就业，反对方则要求同步压缩其他行政开支，预计未来数周会有阶段性结果，据美联社和华尔街日报报道。',
+          sources: ['美联社', '华尔街日报'],
+        },
+      ],
+      qa: {
+        sectionId: 'global-politics',
+        sectionName: '全球政经与地缘',
+        passed: true,
+        itemCount: 2,
+        minItems: 18,
+        charCount: 245,
+        minChars: 3600,
+        deepCount: 1,
+        retriesUsed: 0,
+        issues: ['演示样刊模式：配置 OpenRouter API Key 后将按真实硬红线生成'],
+      },
+    },
+    {
+      sectionId: 'global-finance',
+      sectionName: '全球金融与财经',
+      items: [
+        {
+          category: '中国金融市场与宏观政策',
+          tier: 'brief',
+          titleKey: '示例沪港市场与人民币汇率演示条目',
+          text: '演示样刊提醒你，真实运行后这里会固定播报上证指数和恒生指数收盘表现、在岸和离岸人民币汇率波动、中国人民银行货币政策与最新宏观经济数据，以及头部科技与消费企业动态，所有涨跌幅和基点都会写成中文口语读法，据彭博社和联合早报报道。',
+          sources: ['彭博社', '联合早报'],
+        },
+      ],
+      qa: {
+        sectionId: 'global-finance',
+        sectionName: '全球金融与财经',
+        passed: true,
+        itemCount: 1,
+        minItems: 8,
+        charCount: 120,
+        minChars: 1600,
+        deepCount: 0,
+        retriesUsed: 0,
+        issues: ['演示样刊模式'],
+      },
+    },
+    {
+      sectionId: 'china-mainland',
+      sectionName: '中国大陆突发与社会热点',
+      items: [
+        {
+          category: '民生维权与普通人疾苦',
+          tier: 'deep',
+          titleKey: '示例中国民生热榜追踪说明',
+          text: '演示样刊说明，真实运行后这一板块会同时追踪中国国内头条热榜中的民生与普通人疾苦议题，排除娱乐和体育花边，并结合海外独立信源与墙内深度调查，把公共安全、劳资民生、政策风向和热点创作动态有温度地讲清楚，绝不出现英文账号标识和多余符号。',
+          sources: ['示例说明'],
+        },
+      ],
+      qa: {
+        sectionId: 'china-mainland',
+        sectionName: '中国大陆突发与社会热点',
+        passed: true,
+        itemCount: 1,
+        minItems: 11,
+        charCount: 118,
+        minChars: 2200,
+        deepCount: 0,
+        retriesUsed: 0,
+        issues: ['演示样刊模式'],
+      },
+    },
+    {
+      sectionId: 'ai-industry',
+      sectionName: '人工智能产业',
+      items: [
+        {
+          category: '亮点开源项目与工具',
+          tier: 'brief',
+          titleKey: '示例人工智能开源工具追踪说明',
+          text: '真实运行后这里会涵盖新模型发布、权威评测与基准进展、过去二十四小时高热度开源项目与本地部署工具，以及算力硬件和政策安全，所有公司名和模型名都会转换成标准中文读法，方便你用微软晓晓一次听完。',
+          sources: ['示例说明'],
+        },
+      ],
+      qa: {
+        sectionId: 'ai-industry',
+        sectionName: '人工智能产业',
+        passed: true,
+        itemCount: 1,
+        minItems: 13,
+        charCount: 95,
+        minChars: 2600,
+        deepCount: 0,
+        retriesUsed: 0,
+        issues: ['演示样刊模式'],
+      },
+    },
+  ];
+
+  const glue = {
+    opening: `早上好，欢迎试听${settings.showName}演示样刊，今天是旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}。当你把项目放到代码托管平台并填好密钥之后，每天早上八点前，这里都会自动更新成一整期真正的新闻播报稿，现在先带你体验一下连贯的晨间播报节奏。`,
+    transitions: {
+      'global-politics': '先来看看全球政经与地缘板块的样刊效果。',
+      'global-finance': '说完国际动向，我们把视线转到金融与市场。',
+      'china-mainland': '接下来是最贴近普通人生活的中国大陆突发与民生热点板块。',
+      'ai-industry': '最后，我们一起看一下人工智能产业的最新进展。',
+    },
+    closing: `演示样刊播报到这里就结束了。如果你在手机阅读软件里导入了我们的书源，可以试试暂停继续，或者直接点击上面任意一段文字从那里往下听。祝你今天顺利。`,
+  };
+
+  return { sectionsData, glue, gapAdded: 0, modelUsed: '演示样刊（未调用付费接口）' };
+}
+
+function assembleIssue({ dateInfo, settings, sectionsData, glue, gapAdded, modelUsed, isDemo }) {
+  const narrationParagraphs = [];
+  if (glue.opening) narrationParagraphs.push(glue.opening);
+
+  const publicSections = [];
+  for (const sec of sectionsData) {
+    const trans = glue.transitions?.[sec.sectionId];
+    if (trans) narrationParagraphs.push(trans);
+
+    const cleanedItems = [];
+    for (const item of sec.items) {
+      narrationParagraphs.push(item.text);
+      cleanedItems.push({
+        category: item.category || '',
+        tier: item.tier || 'brief',
+        titleKey: item.titleKey || '',
+        text: item.text || '',
+        sources: Array.isArray(item.sources) ? item.sources : [],
+      });
+    }
+
+    publicSections.push({
+      id: sec.sectionId,
+      name: sec.sectionName,
+      transition: trans || '',
+      itemCount: cleanedItems.length,
+      items: cleanedItems,
+      qa: sec.qa,
+    });
+  }
+
+  if (glue.closing) narrationParagraphs.push(glue.closing);
+
+  const sanitized = joinForXiaoxiao(narrationParagraphs);
+  const totalItems = sectionsData.reduce((sum, s) => sum + s.items.length, 0);
+  const totalChars = sanitized.stats.charCount;
+  const readingCpm = Number(settings.display?.readingCharsPerMinute || 265);
+  const estimatedMinutes = Math.max(1, Math.round(totalChars / readingCpm));
+  const allPassed =
+    sectionsData.every((s) => s.qa.passed) &&
+    (isDemo || totalItems >= Number(settings.quality?.minTotalItemsWeekday || 48));
+
+  const weekendTag = dateInfo.isSaturday ? ' · 含科学周报' : dateInfo.isSunday ? ' · 含二次元周报' : '';
+
+  return {
+    date: dateInfo.isoDate,
+    displayDate: dateInfo.displayDate,
+    weekdayZh: dateInfo.weekdayZh,
+    chapterTitle: `${dateInfo.displayDate} ${settings.showName}${weekendTag}${isDemo ? '（演示样刊）' : ''}`,
+    generatedAt: new Date().toISOString(),
+    timezone: settings.timezone,
+    modelUsed,
+    isDemo: Boolean(isDemo),
+    content: sanitized.fullText,
+    opening: glue.opening,
+    closing: glue.closing,
+    sections: publicSections,
+    qa: {
+      allPassed,
+      totalItems,
+      totalChars,
+      estimatedMinutes,
+      gapCheckAdded: gapAdded,
+      totalRetries: sectionsData.reduce((sum, s) => sum + (s.qa.retriesUsed || 0), 0),
+      sanitizer: sanitized.stats,
+      sectionResults: sectionsData.map((s) => ({
+        sectionId: s.sectionId,
+        sectionName: s.sectionName,
+        passed: Boolean(s.qa.passed),
+        itemCount: s.items.length,
+        minItems: s.qa.minItems,
+        charCount: s.qa.charCount,
+        minChars: s.qa.minChars,
+        retriesUsed: s.qa.retriesUsed || 0,
+        issues: s.qa.issues || [],
+      })),
+    },
+  };
+}
+
+async function main() {
+  const settings = JSON.parse(await fs.readFile(SETTINGS_PATH, 'utf8'));
+  const forceWeekday = process.env.FORCE_WEEKDAY || '';
+  const dateInfo = getLocalDateInfo(settings.timezone, new Date(), forceWeekday);
+
+  console.log(`=== ${settings.showName} 采编任务启动 ===`);
+  console.log(`旧金山基准时间：${dateInfo.displayDate} ${dateInfo.weekdayZh} ${dateInfo.displayTime} (${dateInfo.timezone})`);
+
+  await fs.mkdir(ISSUES_DIR, { recursive: true });
+
+  let result;
+  if (IS_DEMO) {
+    console.log('模式：生成零成本演示样刊（--demo）');
+    result = buildDemoIssue(dateInfo, settings);
+  } else {
+    const apiKey = process.env.OPENROUTER_API_KEY || '';
+    const model = process.env.OPENROUTER_MODEL || settings.openrouter.model;
+    if (!apiKey) {
+      throw new Error('缺少 OPENROUTER_API_KEY。如仅想本地预览页面效果，请运行 npm run generate:demo。');
+    }
+
+    const activeSections = getSectionsForWeekday(dateInfo.weekdayEn);
+    console.log(`今日按顺序执行 ${activeSections.length} 个板块：${activeSections.map((s) => s.name).join(' → ')}`);
+
+    const historyCutoff = subtractDaysIso(dateInfo.isoDate, Number(settings.quality.historyDays || 7));
+    const historyEvents = await loadHistory(historyCutoff);
+    const coveredToday = [];
+    const sectionsData = [];
+
+    for (const section of activeSections) {
+      const secResult = await runRadarAndDraft({
+        section,
+        dateInfo,
+        settings,
+        apiKey,
+        model,
+        coveredToday,
+        historyEvents,
+      });
+      sectionsData.push(secResult);
+      for (const item of secResult.items) {
+        if (item.titleKey) {
+          coveredToday.push({
+            date: dateInfo.isoDate,
+            sectionId: section.id,
+            titleKey: item.titleKey,
+          });
+        }
+      }
+    }
+
+    let gapAdded = 0;
+    if (settings.quality.enableGapCheck) {
+      gapAdded = await runGapCheck({ sectionsData, dateInfo, settings, apiKey, model });
+    }
+
+    const glue = await runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model });
+
+    // Save 7-day rolling cross-day deduplication memory
+    const nextHistory = [
+      ...historyEvents.filter((e) => e.date !== dateInfo.isoDate),
+      ...coveredToday,
+    ];
+    await saveHistory(nextHistory);
+
+    result = { sectionsData, glue, gapAdded, modelUsed: model };
+  }
+
+  const issue = assembleIssue({
+    dateInfo,
+    settings,
+    ...result,
+    isDemo: IS_DEMO,
+  });
+
+  const issuePath = path.join(ISSUES_DIR, `${issue.date}.json`);
+  await fs.writeFile(issuePath, JSON.stringify(issue, null, 2), 'utf8');
+
+  const rebuilt = await rebuildSiteArtifacts();
+  console.log(`=== 完成！已写入 ${issuePath} ===`);
+  console.log(
+    `体检汇总：${issue.qa.totalItems} 条 | ${issue.qa.totalChars} 字 | 预计朗读 ${issue.qa.estimatedMinutes} 分钟 | 晓晓清洗修正 ${issue.qa.sanitizer.fixes} 处 | 残留空行 ${issue.qa.sanitizer.blankLineCount} 处 | 书源目录共 ${rebuilt.issueCount} 期`
+  );
+}
+
+main().catch((err) => {
+  console.error('[采编流水线失败]', err);
+  process.exit(1);
+});

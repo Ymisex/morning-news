@@ -1,0 +1,53 @@
+[
+  {
+    "bookSourceName": "朝闻晨报（每日AI播报）",
+    "bookSourceGroup": "每日新闻,微软晓晓",
+    "bookSourceUrl": "https://ymisex.github.io/morning-news",
+    "bookSourceType": 0,
+    "bookSourceComment": "专为开源阅读 Legado 3.x + 微软晓晓朗读设计的纯文字每日新闻书源。零音频存储、单换行无空行、段段顺滑。",
+    "enabled": true,
+    "enabledExplore": true,
+    "weight": 100,
+    "customOrder": 0,
+    "exploreUrl": "朝闻晨报::https://ymisex.github.io/morning-news/data/catalog.json",
+    "searchUrl": "https://ymisex.github.io/morning-news/data/catalog.json",
+    "ruleSearch": {
+      "bookList": "$.books",
+      "name": "$.name",
+      "author": "$.author",
+      "kind": "$.kind",
+      "intro": "$.intro",
+      "lastChapter": "$.latestChapterTitle",
+      "wordCount": "$.wordCount",
+      "bookUrl": "$.bookUrl"
+    },
+    "ruleExplore": {
+      "bookList": "$.books",
+      "name": "$.name",
+      "author": "$.author",
+      "kind": "$.kind",
+      "intro": "$.intro",
+      "lastChapter": "$.latestChapterTitle",
+      "wordCount": "$.wordCount",
+      "bookUrl": "$.bookUrl"
+    },
+    "ruleBookInfo": {
+      "name": "$.books[0].name",
+      "author": "$.books[0].author",
+      "kind": "$.books[0].kind",
+      "intro": "$.books[0].intro",
+      "lastChapter": "$.books[0].latestChapterTitle",
+      "wordCount": "$.books[0].wordCount",
+      "tocUrl": "$.books[0].tocUrl"
+    },
+    "ruleToc": {
+      "chapterList": "$.chapters",
+      "chapterName": "$.title",
+      "chapterUrl": "$.url",
+      "updateTime": "$.date"
+    },
+    "ruleContent": {
+      "content": "$.content"
+    }
+  }
+]

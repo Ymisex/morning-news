@@ -1,0 +1,221 @@
+{
+  "date": "2026-12-25",
+  "displayDate": "2026年12月25日",
+  "weekdayZh": "星期五",
+  "chapterTitle": "2026年12月25日 朝闻晨报（演示样刊）",
+  "generatedAt": "2026-12-25T08:27:45.937Z",
+  "timezone": "America/Los_Angeles",
+  "modelUsed": "演示样刊（未调用付费接口）",
+  "isDemo": true,
+  "content": "早上好，欢迎试听朝闻晨报演示样刊，今天是旧金山时间二零二六年十二月二十五日，星期五。当你把项目放到代码托管平台并填好密钥之后，每天早上八点前，这里都会自动更新成一整期真正的新闻播报稿，现在先带你体验一下连贯的晨间播报节奏。\n先来看看全球政经与地缘板块的样刊效果。\n这是一条演示样刊报道，用来帮你提前感受排版和微软晓晓朗读的节奏。多家欧洲主要经济体在安全会议上强调，未来一年将把能源储备、关键矿产和电网防护纳入统一协调框架，避免单一线路中断引发连锁冲击。会议同时提到，各成员国在财政分摊比例上仍有分歧，后续细节仍需多轮部长级磋商敲定，据路透社和金融时报报道。\n美国国会围绕新一年度跨州电网与交通更新预算进入关键谈判期，支持方强调可以拉动制造业就业，反对方则要求同步压缩其他行政开支，预计未来数周会有阶段性结果，据美联社和华尔街日报报道。\n说完国际动向，我们把视线转到金融与市场。\n演示样刊提醒你，真实运行后这里会固定播报上证指数和恒生指数收盘表现、在岸和离岸人民币汇率波动、中国人民银行货币政策与最新宏观经济数据，以及头部科技与消费企业动态，所有涨跌幅和基点都会写成中文口语读法，据彭博社和联合早报报道。\n接下来是最贴近普通人生活的中国大陆突发与民生热点板块。\n演示样刊说明，真实运行后这一板块会同时追踪中国国内头条热榜中的民生与普通人疾苦议题，排除娱乐和体育花边，并结合海外独立信源与墙内深度调查，把公共安全、劳资民生、政策风向和热点创作动态有温度地讲清楚，绝不出现英文账号标识和多余符号。\n最后，我们一起看一下人工智能产业的最新进展。\n真实运行后这里会涵盖新模型发布、权威评测与基准进展、过去二十四小时高热度开源项目与本地部署工具，以及算力硬件和政策安全，所有公司名和模型名都会转换成标准中文读法，方便你用微软晓晓一次听完。\n演示样刊播报到这里就结束了。如果你在手机阅读软件里导入了我们的书源，可以试试暂停继续，或者直接点击上面任意一段文字从那里往下听。祝你今天顺利。",
+  "opening": "早上好，欢迎试听朝闻晨报演示样刊，今天是旧金山时间二零二六年十二月二十五日，星期五。当你把项目放到代码托管平台并填好密钥之后，每天早上八点前，这里都会自动更新成一整期真正的新闻播报稿，现在先带你体验一下连贯的晨间播报节奏。",
+  "closing": "演示样刊播报到这里就结束了。如果你在手机阅读软件里导入了我们的书源，可以试试暂停继续，或者直接点击上面任意一段文字从那里往下听。祝你今天顺利。",
+  "sections": [
+    {
+      "id": "global-politics",
+      "name": "全球政经与地缘",
+      "transition": "先来看看全球政经与地缘板块的样刊效果。",
+      "itemCount": 2,
+      "items": [
+        {
+          "category": "全球地缘与安全",
+          "tier": "deep",
+          "titleKey": "示例欧洲安全峰会讨论供应链与能源韧性",
+          "text": "这是一条演示样刊报道，用来帮你提前感受排版和微软晓晓朗读的节奏。多家欧洲主要经济体在安全会议上强调，未来一年将把能源储备、关键矿产和电网防护纳入统一协调框架，避免单一线路中断引发连锁冲击。会议同时提到，各成员国在财政分摊比例上仍有分歧，后续细节仍需多轮部长级磋商敲定，据路透社和金融时报报道。",
+          "sources": [
+            "路透社",
+            "金融时报"
+          ]
+        },
+        {
+          "category": "美国与欧美政经",
+          "tier": "brief",
+          "titleKey": "示例国会围绕基础设施预算展开新一轮表决",
+          "text": "美国国会围绕新一年度跨州电网与交通更新预算进入关键谈判期，支持方强调可以拉动制造业就业，反对方则要求同步压缩其他行政开支，预计未来数周会有阶段性结果，据美联社和华尔街日报报道。",
+          "sources": [
+            "美联社",
+            "华尔街日报"
+          ]
+        }
+      ],
+      "qa": {
+        "sectionId": "global-politics",
+        "sectionName": "全球政经与地缘",
+        "passed": true,
+        "itemCount": 2,
+        "minItems": 18,
+        "charCount": 245,
+        "minChars": 3600,
+        "deepCount": 1,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式：配置 OpenRouter API Key 后将按真实硬红线生成"
+        ]
+      }
+    },
+    {
+      "id": "global-finance",
+      "name": "全球金融与财经",
+      "transition": "说完国际动向，我们把视线转到金融与市场。",
+      "itemCount": 1,
+      "items": [
+        {
+          "category": "中国金融市场与宏观政策",
+          "tier": "brief",
+          "titleKey": "示例沪港市场与人民币汇率演示条目",
+          "text": "演示样刊提醒你，真实运行后这里会固定播报上证指数和恒生指数收盘表现、在岸和离岸人民币汇率波动、中国人民银行货币政策与最新宏观经济数据，以及头部科技与消费企业动态，所有涨跌幅和基点都会写成中文口语读法，据彭博社和联合早报报道。",
+          "sources": [
+            "彭博社",
+            "联合早报"
+          ]
+        }
+      ],
+      "qa": {
+        "sectionId": "global-finance",
+        "sectionName": "全球金融与财经",
+        "passed": true,
+        "itemCount": 1,
+        "minItems": 8,
+        "charCount": 120,
+        "minChars": 1600,
+        "deepCount": 0,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式"
+        ]
+      }
+    },
+    {
+      "id": "china-mainland",
+      "name": "中国大陆突发与社会热点",
+      "transition": "接下来是最贴近普通人生活的中国大陆突发与民生热点板块。",
+      "itemCount": 1,
+      "items": [
+        {
+          "category": "民生维权与普通人疾苦",
+          "tier": "deep",
+          "titleKey": "示例中国民生热榜追踪说明",
+          "text": "演示样刊说明，真实运行后这一板块会同时追踪中国国内头条热榜中的民生与普通人疾苦议题，排除娱乐和体育花边，并结合海外独立信源与墙内深度调查，把公共安全、劳资民生、政策风向和热点创作动态有温度地讲清楚，绝不出现英文账号标识和多余符号。",
+          "sources": [
+            "示例说明"
+          ]
+        }
+      ],
+      "qa": {
+        "sectionId": "china-mainland",
+        "sectionName": "中国大陆突发与社会热点",
+        "passed": true,
+        "itemCount": 1,
+        "minItems": 11,
+        "charCount": 118,
+        "minChars": 2200,
+        "deepCount": 0,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式"
+        ]
+      }
+    },
+    {
+      "id": "ai-industry",
+      "name": "人工智能产业",
+      "transition": "最后，我们一起看一下人工智能产业的最新进展。",
+      "itemCount": 1,
+      "items": [
+        {
+          "category": "亮点开源项目与工具",
+          "tier": "brief",
+          "titleKey": "示例人工智能开源工具追踪说明",
+          "text": "真实运行后这里会涵盖新模型发布、权威评测与基准进展、过去二十四小时高热度开源项目与本地部署工具，以及算力硬件和政策安全，所有公司名和模型名都会转换成标准中文读法，方便你用微软晓晓一次听完。",
+          "sources": [
+            "示例说明"
+          ]
+        }
+      ],
+      "qa": {
+        "sectionId": "ai-industry",
+        "sectionName": "人工智能产业",
+        "passed": true,
+        "itemCount": 1,
+        "minItems": 13,
+        "charCount": 95,
+        "minChars": 2600,
+        "deepCount": 0,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式"
+        ]
+      }
+    }
+  ],
+  "qa": {
+    "allPassed": true,
+    "totalItems": 5,
+    "totalChars": 825,
+    "estimatedMinutes": 3,
+    "gapCheckAdded": 0,
+    "totalRetries": 0,
+    "sanitizer": {
+      "fixes": 0,
+      "paragraphCount": 11,
+      "charCount": 825,
+      "residualAsciiLetters": 0,
+      "residualDigits": 0,
+      "blankLineCount": 0
+    },
+    "sectionResults": [
+      {
+        "sectionId": "global-politics",
+        "sectionName": "全球政经与地缘",
+        "passed": true,
+        "itemCount": 2,
+        "minItems": 18,
+        "charCount": 245,
+        "minChars": 3600,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式：配置 OpenRouter API Key 后将按真实硬红线生成"
+        ]
+      },
+      {
+        "sectionId": "global-finance",
+        "sectionName": "全球金融与财经",
+        "passed": true,
+        "itemCount": 1,
+        "minItems": 8,
+        "charCount": 120,
+        "minChars": 1600,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式"
+        ]
+      },
+      {
+        "sectionId": "china-mainland",
+        "sectionName": "中国大陆突发与社会热点",
+        "passed": true,
+        "itemCount": 1,
+        "minItems": 11,
+        "charCount": 118,
+        "minChars": 2200,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式"
+        ]
+      },
+      {
+        "sectionId": "ai-industry",
+        "sectionName": "人工智能产业",
+        "passed": true,
+        "itemCount": 1,
+        "minItems": 13,
+        "charCount": 95,
+        "minChars": 2600,
+        "retriesUsed": 0,
+        "issues": [
+          "演示样刊模式"
+        ]
+      }
+    ]
+  }
+}

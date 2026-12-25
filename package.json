@@ -1,0 +1,14 @@
+{
+  "name": "custom-news-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "朝闻晨报 - 基于 OpenRouter 联网搜索与 GitHub Actions 的零音频空间每日新闻网站与「阅读」Legado 3.x 书源",
+  "scripts": {
+    "generate": "node scripts/generate_daily.mjs",
+    "generate:demo": "node scripts/generate_daily.mjs --demo",
+    "build:site": "node scripts/build_site.mjs",
+    "check": "node --check config/sections.mjs && node --check scripts/utils/time.mjs && node --check scripts/utils/openrouter.mjs && node --check scripts/utils/xiaoxiaoSanitizer.mjs && node --check scripts/utils/qualityGate.mjs && node --check scripts/generate_daily.mjs && node --check scripts/build_site.mjs",
+    "preview": "node scripts/preview_site.mjs"
+  }
+}

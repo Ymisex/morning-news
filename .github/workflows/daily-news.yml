@@ -1,0 +1,78 @@
+name: 每日自动采编并发布朝闻晨报
+
+on:
+  schedule:
+    # UTC 13:30 = 旧金山夏令时 06:30 / 冬令时 05:30（全年稳稳赶在旧金山 08:00 前出稿）
+    - cron: '30 13 * * *'
+  # 允许你在 GitHub 网页上随时点「Run workflow」手动试跑一次
+  workflow_dispatch:
+    inputs:
+      force_weekday:
+        description: '可选：测试周六科学/周日二次元（留空则按旧金山当天星期几运行）'
+        required: false
+        default: ''
+        type: choice
+        options:
+          - ''
+          - Saturday
+          - Sunday
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-news-pipeline
+  cancel-in-progress: false
+
+jobs:
+  generate-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Node.js 运行环境（零第三方依赖）
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 自动计算 GitHub Pages 网址并执行顺序采编流水线
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+          OPENROUTER_EDITOR_MODEL: ${{ vars.OPENROUTER_EDITOR_MODEL }}
+          SITE_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          FORCE_WEEKDAY: ${{ github.event.inputs.force_weekday }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::error::未检测到 OPENROUTER_API_KEY！请前往仓库 Settings -> Secrets and variables -> Actions 中添加。"
+            exit 1
+          fi
+          node scripts/generate_daily.mjs
+
+      - name: 保存当日纯文字新闻与历史去重索引
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/
+          if git diff --cached --quiet; then
+            echo "今日内容无变化，跳过提交。"
+          else
+            git commit -m "chore: 自动更新每日新闻稿与阅读书源 [skip ci]"
+            git push
+          fi
+
+      - name: 配置 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上传纯静态网页与书源目录
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: 发布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

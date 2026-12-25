@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>朝闻晨报 — 每日 AI 新闻与阅读书源</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="masthead">
+      <div>
+        <div class="kicker">旧金山时间每日八点前更新 · 纯文字零音频存储</div>
+        <h1 id="show-title">朝闻晨报</h1>
+        <p class="subtitle">专为开源「阅读」Legado 3.x 与微软晓晓朗读打造的每日新闻播报稿</p>
+      </div>
+      <div class="head-actions">
+        <button id="theme-toggle" class="btn btn-sm" type="button">深色护眼</button>
+      </div>
+    </header>
+
+    <section class="source-card" aria-label="导入阅读书源">
+      <div class="source-card-text">
+        <h2>手机「阅读」Legado 3.x 书源导入</h2>
+        <p>导入一次后，在书架下拉刷新即可每天追更最新一章，直接使用微软晓晓实现从头听、暂停继续与点任意位置续听。</p>
+      </div>
+      <div class="source-actions">
+        <button id="copy-source-url" class="btn btn-primary" type="button">复制书源链接</button>
+        <button id="copy-source-json" class="btn" type="button">复制书源 JSON</button>
+        <a class="btn" href="./legado-source.json" download="legado-source.json">下载 .json</a>
+      </div>
+      <div class="source-hint">导入步骤：打开「阅读」→ 我的 → 书源管理 → 右上角 ⋮ → <strong>网络导入</strong>（粘贴链接）或 <strong>剪贴板导入</strong>（粘贴 JSON）→ 到「发现」里找到《朝闻晨报》加入书架即可。</div>
+    </section>
+
+    <div class="layout-grid">
+      <main class="main-col">
+        <div class="issue-toolbar">
+          <div class="toolbar-left">
+            <label for="issue-select" class="sr-only">选择日期</label>
+            <select id="issue-select" class="select-input"></select>
+            <span id="demo-badge" class="badge badge-amber" hidden>演示样刊</span>
+          </div>
+          <div class="mode-switch">
+            <button id="mode-grouped" class="chip active" type="button">分板块浏览</button>
+            <button id="mode-plain" class="chip" type="button">晓晓纯文字稿</button>
+            <button id="copy-text-btn" class="chip" type="button">复制全文</button>
+          </div>
+        </div>
+
+        <article id="issue-article" class="paper-card">
+          <p class="loading-tip">正在载入最新晨报…</p>
+        </article>
+      </main>
+
+      <aside class="side-col">
+        <section class="qa-card" aria-label="出稿体检卡">
+          <div class="qa-head">
+            <h2>出稿体检卡</h2>
+            <span id="qa-status-badge" class="badge">—</span>
+          </div>
+          <div class="qa-summary-grid" id="qa-summary"></div>
+          <div class="qa-sections" id="qa-sections"></div>
+          <div class="qa-note" id="qa-sanitizer-note"></div>
+        </section>
+
+        <section class="info-card">
+          <h3>更新排期（旧金山时间）</h3>
+          <ul>
+            <li><strong>每天 05:30~06:30 启动</strong>：五大地缘/财经/亚太/大陆突发/人工智能板块顺序采编</li>
+            <li><strong>每周六追加</strong>：全球前沿科学突破周报</li>
+            <li><strong>每周日追加</strong>：中日韩美二次元产业周报</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="./app.js"></script>
+</body>
+</html>

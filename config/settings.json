@@ -1,0 +1,26 @@
+{
+  "showName": "朝闻晨报",
+  "bookAuthor": "朝闻 AI 编辑部",
+  "bookDescription": "每天旧金山时间早上八点前自动更新的全球与中文定制新闻播报稿。按「开场钩子、重点深讲、快讯速览、自然串场、温暖结语」编排，纯文字零广告，专为「阅读」搭配微软晓晓朗读优化。周六加播全球前沿科学突破周报，周日加播中日韩美二次元产业周报。",
+  "timezone": "America/Los_Angeles",
+  "siteBaseUrl": "https://ymisex.github.io/morning-news",
+  "openrouter": {
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "model": "google/gemini-2.5-flash",
+    "editorModel": "openai/gpt-4o-mini",
+    "enableWebSearch": true,
+    "temperature": 0.35,
+    "maxTokensPerCall": 6000
+  },
+  "quality": {
+    "maxRetriesPerSection": 2,
+    "enableGapCheck": true,
+    "historyDays": 7,
+    "minTotalItemsWeekday": 48,
+    "minTotalCharsWeekday": 9500
+  },
+  "display": {
+    "maxIssuesInCatalog": 90,
+    "readingCharsPerMinute": 265
+  }
+}
