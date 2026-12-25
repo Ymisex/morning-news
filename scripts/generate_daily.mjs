@@ -56,6 +56,7 @@ function buildSectionSystemPrompt(dateInfo, section) {
     '1. 你的听众身处美国旧金山，请以独立、平视、克制而锐利的海外中文新闻媒体视角进行播报。',
     '2. 严禁使用中国境内本位称呼：禁止说“我国”“国内”“咱们”“我方”“有关部门”“全国人民”“我省”“本市”；提及中国时统一称“中国”或“中国大陆”，提及美国时称“美国”，提及官方机构时称“中国官方”“当地政府”“当地公安”或“监管部门”。',
     '3. 直面事实与矛盾，严禁自我审查或软化粉饰：涉及中国大陆的民生疾苦、劳资冲突、集体维权、抗议、医保教育断层、不公执法、审查封禁等真实报道，必须如实呈现尖锐细节、当事人口径与官方反应的反差，绝不删减淡化成官媒式的温和通稿。',
+    '4. 信源中立性红线：严禁引用大纪元、新唐人、希望之声、看中国、阿波罗网等法轮功背景媒体，也严禁以中共官媒宣传作为单一结论。',
     '',
     '【最高真实性红线】',
     '所有新闻必须来自下方真实抓回的订阅源或联网搜索报道，严禁为了凑条数而编造新闻、虚构数据或使用旧闻充数。',
@@ -599,7 +600,8 @@ function buildFallbackGlue(sectionsData, dateInfo, settings) {
     'china-mainland': '说完海外与区域动向，下面是中国大陆突发与社会民生热点。',
     'ai-industry': '科技这边同样热闹，下面进入今天的人工智能产业追踪。',
     'science-weekly': '今天是周六，接下来再为你送上本周全球前沿科学突破周报。',
-    'acg-weekly': '今天是周日，接下来换个轻松一点的话题，进入本周中日韩美二次元产业周报。',
+    'chinese-deep-weekly': '今天是周日，我们特别留出一段安静的深度时间，带你看几篇本周值得记住的华语深度调查和被删档案精选。',
+    'acg-weekly': '听完厚重的深度内容，我们换个轻松一点的节奏，进入本周中日韩美二次元产业周报。',
     serendipity: '节目的最后，留出三分钟给今天最特别的一个角落，带你看三件平时可能不会刷到的新鲜事，破一破我们的信息茧房。',
   };
   const transitions = {};
@@ -787,7 +789,11 @@ function assembleIssue({ dateInfo, settings, sectionsData, glue, gapAdded, model
     sectionsData.every((s) => s.qa.passed) &&
     (isDemo || totalItems >= Number(settings.quality?.minTotalItemsWeekday || 48));
 
-  const weekendTag = dateInfo.isSaturday ? ' · 含科学周报' : dateInfo.isSunday ? ' · 含二次元周报' : '';
+  const weekendTag = dateInfo.isSaturday
+    ? ' · 含科学周报'
+    : dateInfo.isSunday
+      ? ' · 含华语深度与二次元周报'
+      : '';
 
   return {
     date: dateInfo.isoDate,
