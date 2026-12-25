@@ -26,6 +26,7 @@ export async function callOpenRouter({
   apiKey,
   baseUrl = 'https://openrouter.ai/api/v1',
   model,
+  fallbackModel = '',
   messages,
   enableWebSearch = false,
   temperature = 0.35,
@@ -79,6 +80,7 @@ export async function callOpenRouter({
           // keep snippet
         }
         const err = new Error(`OpenRouter HTTP ${res.status}：${detail}`);
+        err.status = res.status;
         if (retryable && attempt < retries) {
           console.warn(`[OpenRouter 临时错误，准备第 ${attempt + 2} 次尝试] ${err.message}`);
           await sleep(2500 * (attempt + 1));
@@ -102,6 +104,25 @@ export async function callOpenRouter({
       };
     } catch (err) {
       lastError = err;
+      // If model was retired (404) and a non-Chinese fallback model is provided, switch automatically
+      if (err?.status === 404 && fallbackModel && fallbackModel !== model) {
+        console.warn(`[模型不可用，自动切换备选模型 ${fallbackModel}] ${err.message}`);
+        return callOpenRouter({
+          apiKey,
+          baseUrl,
+          model: fallbackModel,
+          fallbackModel: '',
+          messages,
+          enableWebSearch,
+          temperature,
+          maxTokens,
+          retries,
+        });
+      }
+      // Do not waste retries on deterministic client errors like 400/401/403/404
+      if (err && err.status && err.status < 500 && err.status !== 429) {
+        throw err;
+      }
       if (attempt < retries) {
         console.warn(`[OpenRouter 调用异常，准备第 ${attempt + 2} 次尝试] ${err.message}`);
         await sleep(2500 * (attempt + 1));
