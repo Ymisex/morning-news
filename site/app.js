@@ -38,7 +38,7 @@
 
   function initTheme() {
     const saved = localStorage.getItem('morningpulse-theme');
-    const isDark = saved === 'dark';
+    const isDark = saved !== 'light';
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     themeToggleBtn.textContent = isDark ? '浅色纸感' : '深色护眼';
     themeToggleBtn.addEventListener('click', () => {
