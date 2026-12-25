@@ -1,15 +1,70 @@
 {
-  "updatedAt": "2026-12-25T09:14:13.021Z",
+  "updatedAt": "2026-12-25T18:46:41.489Z",
   "events": [
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "美国对古巴军事行动传闻升温"
+      "titleKey": "芬兰击落疑似俄罗斯巡航导弹"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "霍尔木兹海峡商船遇袭与伊朗升级航运施压"
+      "titleKey": "哈西娜拟周一回国引发孟加拉国局势担忧"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "特朗普将签署芯片出口限制法案中方警告供应链混乱"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "俄乌圣诞临时停火effect有限双方互指违规"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "美国东北部风暴致大面积停电与航班大量取消"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "美古关系因经济制裁与军事威胁升至新高"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "日本同意大幅提高驻日美军经费分担"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "科威特遭无人机袭击指向伊拉克领土"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "也门燃油港遭空袭与塔伊兹战事持续"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "尼日利亚圣诞慈善活动发生致命踩踏"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "教皇利奥十四世圣诞祝福关注儿童苦难"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "英国国王查尔斯三世圣诞讲话警示人工智能风险"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "global-politics",
+      "titleKey": "苏丹指控快速支援部队从埃塞俄比亚境内越境发动袭击"
     },
     {
       "date": "2026-12-25",
@@ -19,452 +74,402 @@
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "俄乌圣诞节四十八小时停火与违规指控"
+      "titleKey": "霍尔木兹海峡水雷与无人机风险升温"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "红海与沙特方向胡塞武装袭击升级"
+      "titleKey": "金沙萨暴雨洪涝致百余人死亡"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "以色列艾森科特政府面临大规模抗议"
+      "titleKey": "巴基斯坦西北部葬礼遭自杀式爆炸"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "巴基斯坦葬礼遭自杀式爆炸"
+      "titleKey": "真主党暂停街头抗议与联合国维和部队撤离黎巴嫩"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "哈西娜拟从印度流亡地返回孟加拉国"
+      "titleKey": "马克龙斥责伊朗对法国的敌对行动"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "美国芯片限制法案即将签署，北京威胁反制"
+      "titleKey": "缅甸军方宣布圣诞期间暂停进攻"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "中国财政部明年加大支出托底经济"
+      "titleKey": "山西化工厂爆炸致多人失踪"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-politics",
-      "titleKey": "日本大幅增加承担驻日美军费用"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "南韩西南海域两艘油轮相撞引发溢油"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "南韩海关系统疑遭人工智能黑客入侵"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "北京海上执法行动引发台湾反制呼吁"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "贝鲁特真主党抗议暂停两天"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "以色列国防军打击哈马斯人员称其违反停火"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "约旦河西岸定居者纵火焚烧车辆"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "美国计划向欧洲长期出售液化天然气"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "英国国防场所获准使用反无人机装备"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "塞尔维亚爆炸事故后总统选举周日举行"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "刚果民主共和国埃博拉病例数据出现明显差距"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "缅甸军方宣布圣诞期间暂停进攻三十六小时"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-politics",
-      "titleKey": "日本自卫队军官闯入中国驻日使馆案宣判"
+      "titleKey": "克里米亚大桥恢复有限通车"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "上证指数平安夜前收涨且成交额年内新低"
+      "titleKey": "华尔街银行看好黄金二零二七年回升"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "恒生指数平安夜半日市收涨且机器人与大模型股走强"
+      "titleKey": "帝国烟草拟三百亿英镑收购并退出富时一百指数"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "人民币中间价上调四十一个基点升至二〇二二年以来新高"
+      "titleKey": "铜价走低与三千三百二十亿美元投资缺口"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "央行逆回购单日净回笼五百八十五亿元且短端利率创新低"
+      "titleKey": "加拿大民众提现激增与网络攻击预警"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "美股收盘集体上涨道指重返五万点上方"
+      "titleKey": "以太坊下跌与高额薪酬方案争议"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "美国核心个人消费支出物价创三年新高推升美联储加息押注"
+      "titleKey": "美国柴油零售价格跌破五美元"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "金价较高点回落超三成五且油价小幅承压"
+      "titleKey": "亚马逊开放人工智能购物助手合作"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "欧股周线大涨且英镑逼近二十个月低位"
+      "titleKey": "平安夜沪港股市表现与成交量变化"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "日元逼近一百六十二且干预风险受关注"
+      "titleKey": "人民币中间价上调四十一个基点"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "Ares以每股十一美元现金收购XPLR且股价大涨"
+      "titleKey": "央行逆回购单日净回笼五百八十五亿元"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "Anglo American智利铜矿停产十五个工作日带动铜价站上一万二千美元"
+      "titleKey": "世界银行与经合组织上调中国增长预测"
     },
     {
       "date": "2026-12-25",
       "sectionId": "global-finance",
-      "titleKey": "联想服务器营收创纪录且港股收盘上涨"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "global-finance",
-      "titleKey": "世界银行与经合组织上调中国二〇二六年增长预测"
+      "titleKey": "联想服务器营收创纪录与港股收盘上涨"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "中国宣称第二次台湾岛以东海域交通专项执法"
+      "titleKey": "中国证监会联手多部门强化国家队稳市"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "日本二〇二七财年预算案规模创新高防卫费再攀升"
+      "titleKey": "战争推升能源进口成本与日本深海稀土开发"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "日本强化海上保安能力并扩大海保预算"
+      "titleKey": "日本二〇二七财年防卫预算创新高"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "日本汽车零部件进口自中国五年激增"
+      "titleKey": "中国遊客微信谈海参崴遭俄罗斯罚款"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "冲绳以台湾有事为前提举办大规模撤离演练"
+      "titleKey": "韩国最高法院院长遭弹劾引发学生抗议"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "特朗普称台积电掌握全球近百分之百市场"
+      "titleKey": "北京圣诞节前后收紧活动与韶山戒备"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "东京十二月核心消费者物价指数升至一年半来最快"
+      "titleKey": "中国追查富豪离岸信托税款"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "美国与韩日外长通话强调三边合作"
+      "titleKey": "台湾外交部长回应中国东部海域执法"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "阿富汗与巴基斯坦互相否认空袭说法"
+      "titleKey": "朝鲜民众冒险南逃韩国"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "新加坡巴士司机连撞四十五车致二十一人受伤"
+      "titleKey": "韩国海关遭疑似人工智能黑客入侵"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "乌拉圭对持电子芯片护照中国公民实施免签"
+      "titleKey": "马来西亚外籍人士将启用生物识别数字身份"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "新加坡医疗集团疑遭人工智能黑客入侵"
+      "titleKey": "泰国总理安utin执政首年民调走低"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "中国或增购伊尔七十八空中加油机"
+      "titleKey": "新加坡商业与芯片关联公司面临刑事指控"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "亚洲港口拥堵限制苏伊士回归后的运力释放"
+      "titleKey": "亚洲股市因中美休战与芯片纷争涨跌互见"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "日本养殖鰤鱼饲料成本近翻倍售价下跌"
+      "titleKey": "纽约时报专栏谈梁杰财之死"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "亚洲开发银行下调发展中亚太增长并上调通胀预测"
+      "titleKey": "民主党拟传召赫格塞斯调查伊朗战争"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "台湾陆军艾布拉姆斯主力战车实弹演练"
+      "titleKey": "塞尔维亚总统大选前瞻"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "大陆委员会回应一国两制与澳门回归纪念"
+      "titleKey": "中国公布中东呼吸综合征病例检测结果"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "台湾对印度维持一级旅游警示并加强中东呼吸综合征筛检"
+      "titleKey": "伊朗无人机内发现英伟达芯片"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "台湾拟取消更换外籍家庭看护的三十天等待期"
+      "titleKey": "德国百强企业营收增长利润下滑"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "好市多台湾约八百七十名会员资料遭非法存取"
+      "titleKey": "施罗德圣诞讲话引发争议"
     },
     {
       "date": "2026-12-25",
       "sectionId": "asia-pacific",
-      "titleKey": "缅甸圣诞前教堂遭毁与十字架被亵渎"
+      "titleKey": "上海整治无证网约车"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "asia-pacific",
+      "titleKey": "格鲁吉亚禁止代孕引发跨境难题"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "asia-pacific",
+      "titleKey": "悉尼迎来多年来最寒冷圣诞节"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "asia-pacific",
+      "titleKey": "国际空间站太空行走因连接器故障中断"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "广东一医院影像检查后少年坠亡"
+      "titleKey": "人权捍卫者朱承志被刑拘"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "吉林长春滑雪场缆车吊椅勾挂游客"
+      "titleKey": "央企项目工人集中讨薪扩散"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "内蒙古某旗打击恶意欠薪与非法讨薪通告"
+      "titleKey": "江阴长电先进封装厂房屋顶起火"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "红果短剧大规模下架与亲密戏动物画面争议"
+      "titleKey": "辽宁锦州海域渔船翻扣"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "央企国企项目工人集中讨薪扩散至军工体系"
+      "titleKey": "尖扎县涉农民工工资案款集中发放"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "深圳公布十家欠薪企业名单"
+      "titleKey": "河南先行赔付游客维权"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "医护欠薪降薪与县级医疗机构承压"
+      "titleKey": "国内汽柴油价格下调"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "百元命案引发母女供养与孝道争议"
+      "titleKey": "五类严重火灾隐患整治不设截止日"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "濒死病猪调查报道被删与食品安全治理讨论"
+      "titleKey": "灵山县原县级干部刘钦被查"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "八零后死亡超千万谣言刷屏"
+      "titleKey": "日本自卫队官员闯入中国驻日使馆案判决"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "网约车合规后首个早高峰实测"
+      "titleKey": "寒潮席卷中东部与北方地区，低温健康风险提示发布"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "维权博主周禄宝被判刑十四年"
+      "titleKey": "俄罗斯禁止日企高管入境"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "冬季根治欠薪行动下讨薪空间收窄"
+      "titleKey": "北京二十二号线跨省域段即将试运营"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "山西运城新绛县化工厂区爆炸"
+      "titleKey": "中国明年将组织实施八次载人航天及探月等飞行任务"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "某券商交易系统遭攻破客户账户被接管"
+      "titleKey": "中国海警救助马来西亚籍游艇遇险船员"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "年末国内机票价格明显回落"
+      "titleKey": "吉利拟收购沃尔沃成都工厂"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "育儿补贴发放人数超二千九百万"
+      "titleKey": "圣多美和普林西比重申一个中国原则"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "CAR-T疗法回输后可报销"
+      "titleKey": "中央纪委公开通报六起违反八项规定典型问题"
     },
     {
       "date": "2026-12-25",
       "sectionId": "china-mainland",
-      "titleKey": "全国流感活动整体上升趋缓"
-    },
-    {
-      "date": "2026-12-25",
-      "sectionId": "china-mainland",
-      "titleKey": "多地明确跨年夜不组织官方庆祝活动"
+      "titleKey": "困难群众一次性生活补助已有序发放完成"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "开放人工智能公司披露智能体能力指标更新"
+      "titleKey": "斯塔特勒克斯采用麻省理工系许可证并禁止人择公司使用"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "五角大楼网络战略引入前沿模型攻防机制"
+      "titleKey": "开放人工智能公司暂停后重新测试EIM一号实验模型"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "英伟达与智能体运行时安全沙箱走红"
+      "titleKey": "抱抱脸社区首席执行官称开源模型仅落后前沿两到五个月"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "美国芯片出口管制法案即将签署引发反弹"
+      "titleKey": "中微子二号模型声称以小体积实现接近大模型推理"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "英伟达中国区营收占比降至个位数"
+      "titleKey": "开源智能体项目欧朋汉兹加入微一公司"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "英伟达芯片二手市场供给激增"
+      "titleKey": "蚂蚁集团开放灵三点三闪速版模型权重"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "Mistral发布开放权重模型5 Nano与Flash"
+      "titleKey": "腾讯混元四点一闪速版免费开放并可在苹果电脑运行"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "Anthropic公布Claude生物假设并承诺投入一亿美元验证"
+      "titleKey": "潜妆开源桌面人工智能辅导与可控代操作工具走红"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "Physical Intelligence发布八十亿参数机器人基础模型"
+      "titleKey": "游戏主播借助克劳德二十分钟复刻未发布独立游戏引发争议"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "Anthropic洽谈约一百七十亿美元融资用于采购芯片"
+      "titleKey": "兔子公司R一设备推出第三代智能体操作系统更新"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "甲骨文拟裁员超四万人为人工智能基础设施融资"
+      "titleKey": "待办应用Things接入开放人工智能与人择公司聊天助手"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "大模型幻觉榜单口径分歧与独立复现缺失"
+      "titleKey": "企业家杂志版权诉讼中Meta员工承认人工智能可能分流网站流量"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "Fortytwo发布Laser Blue宣称超越前沿模型"
+      "titleKey": "太空轨道数据中心设想引发基础设施选址讨论"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "Orca多智能体舰队工具在GitHub热榜走红"
+      "titleKey": "英伟达董事会让黄仁勋重新执掌公司引发治理争议"
     },
     {
       "date": "2026-12-25",
       "sectionId": "ai-industry",
-      "titleKey": "OpenClaw星标突破三十九万"
+      "titleKey": "中国人工智能公司新开源模型采用非商用许可并拒绝人择公司权利"
+    },
+    {
+      "date": "2026-12-25",
+      "sectionId": "ai-industry",
+      "titleKey": "新型推理模型宣称压缩至四点八吉字节内存运行"
     }
   ]
 }
