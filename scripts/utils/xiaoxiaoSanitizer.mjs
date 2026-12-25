@@ -120,7 +120,8 @@ export function sanitizeParagraphForXiaoxiao(rawText) {
   track(text.replace(/<[^>]+>/g, ''));
   track(text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
 
-  // Remove prohibited formatting symbols & brackets
+  // Remove prohibited formatting symbols, accidental JS literals & brackets
+  track(text.replace(/\b(?:undefined|null|NaN)\b/g, ''));
   track(text.replace(/[*#_~`|\\^]/g, ''));
   track(text.replace(/^[•·・\-–—]+\s*/gm, ''));
   track(text.replace(/[()（）[\]【】{}<>]/g, ''));

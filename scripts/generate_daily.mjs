@@ -332,27 +332,54 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
           `今日旧金山时间：${dateInfo.spokenDate}，${dateInfo.weekdayZh}`,
           `今日各板块概要：\n${highlights.join('\n')}`,
           '',
-          '请输出合法 JSON 对象：',
-          '{',
-          '  "opening": "统一开场白与今日三件头条钩子（一段到两段可放进字符串数组，也可以是单个字符串）",',
-          '  "transitions": { "板块sectionId": "进入该板块前的一到两句主播自然串场语" },',
-          '  "closing": "结尾温暖收尾语（一段）"',
-          '}',
-          `需要生成 transitions 的 sectionId 顺序：${sectionsData.map((s) => s.sectionId).join('、')}`,
+          '请严格使用以下纯文本分隔块格式输出（不要输出 JSON，不要输出 Markdown 代码块）：',
+          '<<<OPENING>>>',
+          '统一开场白与今日三件头条钩子（可直接分段）',
+          ...sectionsData.flatMap((s) => [
+            `<<<TRANSITION:${s.sectionId}>>>`,
+            `进入「${s.sectionName}」板块前的一到两句主播自然串场语`,
+          ]),
+          '<<<CLOSING>>>',
+          '结尾温暖收尾语',
+          '<<<END>>>',
         ].join('\n'),
       },
     ],
   });
 
   try {
+    const raw = String(res.content || '').replace(/```(?:text|markdown|json)?/gi, '').replace(/```/g, '').trim();
+    if (raw.includes('<<<OPENING>>>')) {
+      const openingMatch = raw.match(/<<<OPENING>>>\s*([\s\S]*?)(?=<<<TRANSITION:|<<<CLOSING>>>|<<<END>>>|$)/);
+      const closingMatch = raw.match(/<<<CLOSING>>>\s*([\s\S]*?)(?=<<<END>>>|$)/);
+      const transitions = {};
+      for (const s of sectionsData) {
+        const re = new RegExp(`<<<TRANSITION:${s.sectionId}>>>\\s*([\\s\\S]*?)(?=<<<TRANSITION:|<<<CLOSING>>>|<<<END>>>|$)`);
+        const m = raw.match(re);
+        if (m && m[1].trim()) {
+          transitions[s.sectionId] = m[1].replace(/[\r\n]+/g, ' ').trim();
+        }
+      }
+      const fallback = buildFallbackGlue(sectionsData, dateInfo, settings);
+      return {
+        opening: openingMatch?.[1]?.trim() || fallback.opening,
+        transitions: { ...fallback.transitions, ...transitions },
+        closing: closingMatch?.[1]?.trim() || fallback.closing,
+      };
+    }
+
     const parsed = extractJsonObject(res.content);
     const opening = Array.isArray(parsed.opening)
       ? parsed.opening.map((p) => String(p || '').trim()).filter(Boolean).join('\n')
       : String(parsed.opening || '').trim();
+    const fallback = buildFallbackGlue(sectionsData, dateInfo, settings);
     return {
-      opening,
-      transitions: parsed.transitions && typeof parsed.transitions === 'object' ? parsed.transitions : {},
-      closing: String(parsed.closing || '').trim(),
+      opening: opening || fallback.opening,
+      transitions: {
+        ...fallback.transitions,
+        ...(parsed.transitions && typeof parsed.transitions === 'object' ? parsed.transitions : {}),
+      },
+      closing: String(parsed.closing || '').trim() || fallback.closing,
     };
   } catch (err) {
     console.warn(`  [总主编串联兜底] ${err.message}`);
@@ -362,11 +389,21 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
 
 function buildFallbackGlue(sectionsData, dateInfo, settings) {
   const firstTopics = sectionsData.slice(0, 3).map((s) => s.items[0]?.titleKey).filter(Boolean).join('，');
+  const naturalBySection = {
+    'global-politics': '先从今天的全球政经与地缘动态说起。',
+    'global-finance': '看完国际局势，我们把视线转回市场和钱包，看看今天的全球金融与财经。',
+    'asia-pacific': '接下来把目光拉近，聊聊今天的亚太与海外华语观察。',
+    'china-mainland': '说完海外与区域动向，下面是中国大陆突发与社会民生热点。',
+    'ai-industry': '科技这边同样热闹，下面进入今天的人工智能产业追踪。',
+    'science-weekly': '今天是周六，最后再为你送上本周全球前沿科学突破周报。',
+    'acg-weekly': '今天是周日，最后换个轻松一点的话题，进入本周中日韩美二次元产业周报。',
+  };
   const transitions = {};
   sectionsData.forEach((s, idx) => {
-    transitions[s.sectionId] = idx === 0
-      ? `首先，我们来看看今天的${s.name}动态。`
-      : `说完前面的消息，接下来我们把视线转向${s.name}。`;
+    const label = s.sectionName || s.name || '今日要闻';
+    transitions[s.sectionId] =
+      naturalBySection[s.sectionId] ||
+      (idx === 0 ? `首先，我们来看看今天的${label}。` : `接下来，我们一起看看${label}。`);
   });
   return {
     opening: `早上好，欢迎收听${settings.showName}，今天是旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}。在正式进入各个板块之前，今天最值得你先留意的是这几件事，${firstTopics}。下面我们一件件慢慢说。`,
