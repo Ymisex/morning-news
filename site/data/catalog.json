@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T09:04:30.334Z",
+  "updatedAt": "2026-12-25T09:14:13.033Z",
   "timezone": "America/Los_Angeles",
   "siteBaseUrl": "https://ymisex.github.io/morning-news",
   "showName": "朝闻晨报",
@@ -9,8 +9,8 @@
       "author": "朝闻 AI 编辑部",
       "kind": "每日新闻,AI简报,晓晓听书",
       "intro": "每天旧金山时间早上八点前自动更新的全球与中文定制新闻播报稿。按「开场钩子、重点深讲、快讯速览、自然串场、温暖结语」编排，纯文字零广告，专为「阅读」搭配微软晓晓朗读优化。周六加播全球前沿科学突破周报，周日加播中日韩美二次元产业周报。",
-      "latestChapterTitle": "2026年12月25日 朝闻晨报（演示样刊）",
-      "wordCount": "0.08万字",
+      "latestChapterTitle": "2026年12月25日 朝闻晨报",
+      "wordCount": "1.51万字",
       "bookUrl": "https://ymisex.github.io/morning-news/data/catalog.json",
       "tocUrl": "https://ymisex.github.io/morning-news/data/catalog.json"
     }
@@ -19,13 +19,13 @@
     {
       "date": "2026-12-25",
       "weekdayZh": "星期五",
-      "title": "2026年12月25日 朝闻晨报（演示样刊）",
+      "title": "2026年12月25日 朝闻晨报",
       "url": "https://ymisex.github.io/morning-news/data/issues/2026-12-25.json",
       "htmlUrl": "https://ymisex.github.io/morning-news/chapters/2026-12-25.html",
-      "isDemo": true,
-      "totalItems": 5,
-      "totalChars": 825,
-      "estimatedMinutes": 3,
+      "isDemo": false,
+      "totalItems": 93,
+      "totalChars": 15132,
+      "estimatedMinutes": 57,
       "allPassed": true
     }
   ]
