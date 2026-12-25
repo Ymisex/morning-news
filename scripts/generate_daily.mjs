@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SECTION_FEEDS } from '../config/feeds.mjs';
 import { getSectionsForWeekday } from '../config/sections.mjs';
 import { rebuildSiteArtifacts } from './build_site.mjs';
+import { searchWithGeminiGrounding } from './utils/geminiSearch.mjs';
 import {
   callOpenRouter,
   extractJsonObject,
@@ -10,6 +12,7 @@ import {
   parseRadarCandidates,
 } from './utils/openrouter.mjs';
 import { buildSupplementPrompt, evaluateSectionQuality } from './utils/qualityGate.mjs';
+import { fetchSectionRss, formatRssDigest } from './utils/rssFetcher.mjs';
 import { getLocalDateInfo, subtractDaysIso } from './utils/time.mjs';
 import { joinForXiaoxiao } from './utils/xiaoxiaoSanitizer.mjs';
 
@@ -61,7 +64,60 @@ function buildSectionSystemPrompt(dateInfo, section) {
   ].join('\n');
 }
 
-async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, coveredToday, historyEvents }) {
+async function runLiveSearch({
+  system,
+  prompt,
+  settings,
+  apiKey,
+  model,
+  geminiApiKey,
+  maxTotalResults = 10,
+  maxTokens = 7000,
+}) {
+  if (geminiApiKey && settings.geminiSearch?.enabled !== false) {
+    try {
+      const gRes = await searchWithGeminiGrounding({
+        apiKey: geminiApiKey,
+        model: settings.geminiSearch?.model || 'gemini-2.5-flash-lite',
+        fallbackModel: settings.geminiSearch?.fallbackModel || 'gemini-2.5-flash',
+        systemInstruction: system,
+        prompt,
+      });
+      console.log(`    [免费通道] 已使用 Google 免费搜索（${gRes.model}）完成检索，花费 $0。`);
+      return gRes;
+    } catch (err) {
+      console.warn(`    [Google 免费搜索回退 OpenRouter] ${err.message}`);
+    }
+  }
+
+  return callOpenRouter({
+    apiKey,
+    baseUrl: settings.openrouter.baseUrl,
+    model,
+    fallbackModel: settings.openrouter.fallbackModel,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: prompt },
+    ],
+    enableWebSearch: settings.openrouter.enableWebSearch,
+    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
+    webSearchMaxTotalResults: maxTotalResults,
+    reasoningEffort: settings.openrouter.reasoningEffort,
+    temperature: 0.25,
+    maxTokens,
+  });
+}
+
+async function runRadarAndDraft({
+  section,
+  dateInfo,
+  settings,
+  apiKey,
+  model,
+  geminiApiKey,
+  coveredToday,
+  historyEvents,
+}) {
   const historyBlock = historyEvents.length
     ? historyEvents.slice(-80).map((e) => `- ${e.titleKey}`).join('\n')
     : '（暂无近期历史记录）';
@@ -69,70 +125,92 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
     ? coveredToday.map((e) => `- ${e.titleKey}`).join('\n')
     : '（当前是今日第一个板块）';
 
-  // Step A: Headline & Hotlist Radar first to prevent missing major breaking news
-  const radarMessages = [
-    {
-      role: 'system',
-      content: '你是新闻雷达检索助手。请先充分使用联网搜索工具排查过去窗口内的核心头条、二线重要新闻和热榜，不要提前写长篇播报稿，只输出真实的候选事件清单 JSON。',
-    },
-    {
-      role: 'user',
-      content: [
-        `目标板块：${section.name}（时间范围：${section.timeRangeLabel}，旧金山时间基准：${dateInfo.displayDate} ${dateInfo.weekdayZh}）`,
-        `推荐检索方向：\n${section.radarQueries.map((q) => `- ${q}`).join('\n')}`,
-        `本板块目标体量：${section.targetItemsLabel}`,
-        `采编细则：\n${section.editorialBrief}`,
-        '',
-        `今日前面板块已覆盖事件（请勿重复列出同角度事件，但重大突发如有新角度请标注为新进展）：\n${todayBlock}`,
-        `最近七天已播报过背景的事件（仅在有实质新进展时保留）：\n${historyBlock}`,
-        '',
-        '请先充分联网检索，返回至少覆盖目标条数的候选事件清单 JSON：',
-        '{',
-        '  "candidates": [',
-        '    { "titleKey": "简洁中文事件名", "category": "子类别", "tier": "deep 或 brief", "sources": ["中文信源"], "newAngle": "核心事实与最新增量简述" }',
-        '  ]',
-        '}',
-      ].join('\n'),
-    },
-  ];
+  // Step A-1: Fetch verified free RSS feeds first ($0 cost!)
+  const feedConfig = SECTION_FEEDS[section.id];
+  let rssItems = [];
+  if (feedConfig) {
+    console.log(`  [免费RSS抓取] ${section.name}...`);
+    const rssResult = await fetchSectionRss(feedConfig);
+    rssItems = rssResult.items;
+    console.log(
+      `    抓回 ${rssItems.length} 条一手头条（成功 ${rssResult.okFeeds}/${feedConfig.feeds.length} 源${rssResult.failedFeeds.length ? `，失败：${rssResult.failedFeeds.join('、')}` : ''}）`
+    );
+  }
 
-  console.log(`  [雷达扫描] ${section.name}...`);
-  const radarRes = await callOpenRouter({
-    apiKey,
-    baseUrl: settings.openrouter.baseUrl,
-    model,
-    fallbackModel: settings.openrouter.fallbackModel,
-    messages: radarMessages,
-    enableWebSearch: settings.openrouter.enableWebSearch,
-    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
-    webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
-    reasoningEffort: settings.openrouter.reasoningEffort,
-    temperature: 0.25,
-    maxTokens: 8000,
-  });
+  const minRss = Number(settings.openrouter.minRssItemsToSkipSearch ?? 12);
+  const needWebSearch = Boolean(feedConfig?.alwaysWebSearch) || rssItems.length < minRss;
+  let searchSourceNote = '';
+  let radarCandidates = [];
+  let usedWebSearch = false;
 
-  let candidates = parseRadarCandidates(radarRes.content);
-  const radarContext = candidates.length
-    ? candidates.map((c, idx) => `${idx + 1}. 【${c.category || '要闻'}｜${c.tier === 'deep' ? '重点' : '速览'}】${c.titleKey || ''}：${c.newAngle || ''}（信源：${(c.sources || []).join('、') || '见检索'}）`).join('\n')
-    : radarRes.content.slice(0, 18000);
+  // Step A-2: Only call live web search for `china-mainland` or if RSS returned too few items
+  if (needWebSearch) {
+    usedWebSearch = true;
+    const radarSystem =
+      '你是新闻雷达检索助手。请充分使用联网搜索工具排查过去窗口内的核心头条、国内民生热榜与重要深度报道，只输出真实的候选事件清单 JSON，绝不编造。';
+    const radarPrompt = [
+      `目标板块：${section.name}（时间范围：${section.timeRangeLabel}，旧金山时间基准：${dateInfo.displayDate} ${dateInfo.weekdayZh}）`,
+      `推荐检索方向：\n${section.radarQueries.map((q) => `- ${q}`).join('\n')}`,
+      `本板块目标体量：${section.targetItemsLabel}`,
+      `采编细则：\n${section.editorialBrief}`,
+      rssItems.length
+        ? `\n已通过免费订阅抓到的补充线索（可合并去重，不要漏掉）：\n${formatRssDigest(rssItems.slice(0, 20))}`
+        : '',
+      '',
+      `今日前面板块已覆盖事件（请勿重复）：\n${todayBlock}`,
+      `最近七天已播报过背景的事件（仅在有实质新进展时保留）：\n${historyBlock}`,
+      '',
+      '请先充分联网检索，输出候选事件清单 JSON：',
+      '{',
+      '  "candidates": [',
+      '    { "titleKey": "简洁中文事件名", "category": "子类别", "tier": "deep 或 brief", "sources": ["中文信源"], "newAngle": "核心事实、数据与最新增量简述" }',
+      '  ]',
+      '}',
+    ].join('\n');
 
-  // Step B: Write polished broadcast items using crash-proof <<<ITEM>>> block format.
-  // Because Radar already fetched live facts, disable redundant web search here for 3x speed & zero JSON breakage.
+    console.log(`  [补充联网雷达] ${section.name}（${feedConfig?.alwaysWebSearch ? '民生热榜与突发必搜' : 'RSS条数不足触发兜底'}）...`);
+    const radarRes = await runLiveSearch({
+      system: radarSystem,
+      prompt: radarPrompt,
+      settings,
+      apiKey,
+      model,
+      geminiApiKey,
+      maxTotalResults: settings.openrouter.webSearchMaxTotalResults || 10,
+      maxTokens: 7000,
+    });
+    radarCandidates = parseRadarCandidates(radarRes.content);
+    searchSourceNote = radarCandidates.length
+      ? radarCandidates.map((c, idx) => `${idx + 1}. 【${c.category || '要闻'}｜${c.tier === 'deep' ? '重点' : '速览'}】${c.titleKey || ''}：${c.newAngle || ''}（信源：${(c.sources || []).join('、') || '见检索'}）`).join('\n')
+      : radarRes.content.slice(0, 14000);
+  } else {
+    console.log(`  [跳过付费搜索] ${section.name} 直接采用免费一手 RSS 池（省下联网费）`);
+  }
+
+  const rssDigestText = rssItems.length ? formatRssDigest(rssItems) : '';
+  const radarContext = [
+    searchSourceNote ? `【联网搜索雷达清单】\n${searchSourceNote}` : '',
+    rssDigestText ? `【权威媒体免费订阅一手头条池】\n${rssDigestText}` : '',
+  ].filter(Boolean).join('\n\n');
+
+  // Step B: Write polished broadcast items using crash-proof <<<ITEM>>> block format (no web search cost)
   const draftMessages = [
     { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
     {
       role: 'user',
       content: [
-        `请严格依据下方雷达检索到的真实候选事件，完成「${section.name}」的完整播报条目。`,
+        `请严格依据下方提供的一手真实素材，完成「${section.name}」的完整播报条目。`,
         `目标体量：${section.targetItemsLabel}（硬底线至少 ${section.minItems} 条，总字数至少 ${section.minChars} 字，重点深讲至少 ${section.minDeepItems} 条）。`,
         '',
         `采编规则：\n${section.editorialBrief}`,
         '',
-        `雷达已检索到的真实候选事件清单：\n${radarContext}`,
+        `可用真实素材池：\n${radarContext}`,
         '',
         `今日前面板块已覆盖清单（严格去重）：\n${todayBlock}`,
+        `最近七天已播报背景的事件（仅在有新进展时跟进）：\n${historyBlock}`,
         '',
-        '请严格使用以下纯文本分隔块格式输出（绝对不要输出 JSON、不要输出 Markdown 代码块，避免引号逗号出错）：',
+        '请将同事件的多家报道合并成一条并口语说明信源；绝不编造未出现在素材池里的虚假新闻或数据。',
+        '请严格使用以下纯文本分隔块格式输出（绝对不要输出 JSON、不要输出 Markdown 代码块）：',
         '<<<ITEM>>>',
         '类别：子类别名称',
         '层级：重点深讲 或 快讯速览',
@@ -144,7 +222,7 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
     },
   ];
 
-  console.log(`  [正式采编] ${section.name}（雷达候选 ${candidates.length} 条）...`);
+  console.log(`  [正式采编] ${section.name}（RSS ${rssItems.length} 条 + 联网 ${radarCandidates.length} 条）...`);
   const draftRes = await callOpenRouter({
     apiKey,
     baseUrl: settings.openrouter.baseUrl,
@@ -161,7 +239,7 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
   let evaluation = evaluateSectionQuality(section, items);
   let retriesUsed = 0;
 
-  // Step C: Hard Quality Gate with automatic targeted retry (web search ON to fetch missing real stories)
+  // Step C: Hard Quality Gate with cost-smart retry (prefer free RSS leftovers first; only web-search if needed)
   const maxRetries = Number(settings.quality.maxRetriesPerSection ?? 2);
   while (!evaluation.passed && retriesUsed < maxRetries) {
     retriesUsed += 1;
@@ -171,23 +249,37 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
       ...items.map((e) => e.titleKey),
     ].filter(Boolean);
 
+    const canReuseRssOnly = !feedConfig?.alwaysWebSearch && rssItems.length >= section.minItems && retriesUsed === 1;
+    const supplementPrompt = canReuseRssOnly
+      ? `${buildSupplementPrompt(section, evaluation, existingKeys)}\n\n请优先从以下还未选用的一手订阅素材里挖掘并扩写补足（不要重复已写事件，也不要编造）：\n${rssDigestText}`
+      : buildSupplementPrompt(section, evaluation, existingKeys);
+
     try {
-      const fixRes = await callOpenRouter({
-        apiKey,
-        baseUrl: settings.openrouter.baseUrl,
-        model,
-        fallbackModel: settings.openrouter.fallbackModel,
-        messages: [
-          { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
-          { role: 'user', content: buildSupplementPrompt(section, evaluation, existingKeys) },
-        ],
-        enableWebSearch: settings.openrouter.enableWebSearch,
-        webSearchMaxResults: settings.openrouter.webSearchMaxResults,
-        webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
-        reasoningEffort: settings.openrouter.reasoningEffort,
-        temperature: 0.3,
-        maxTokens: 9000,
-      });
+      const fixRes = canReuseRssOnly
+        ? await callOpenRouter({
+            apiKey,
+            baseUrl: settings.openrouter.baseUrl,
+            model,
+            fallbackModel: settings.openrouter.fallbackModel,
+            messages: [
+              { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
+              { role: 'user', content: supplementPrompt },
+            ],
+            enableWebSearch: false,
+            reasoningEffort: settings.openrouter.reasoningEffort,
+            temperature: 0.3,
+            maxTokens: 9000,
+          })
+        : await runLiveSearch({
+            system: buildSectionSystemPrompt(dateInfo, section),
+            prompt: supplementPrompt,
+            settings,
+            apiKey,
+            model,
+            geminiApiKey,
+            maxTotalResults: 6,
+            maxTokens: 8000,
+          });
 
       const extra = parseDraftItems(fixRes.content);
       const seenKeys = new Set(items.map((x) => String(x.titleKey || '').trim()));
@@ -206,56 +298,50 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
   }
 
   console.log(
-    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | 补写 ${retriesUsed} 次`
+    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | RSS:${rssItems.length} 联网:${usedWebSearch ? '是' : '否'} | 补写 ${retriesUsed} 次`
   );
 
   return {
     sectionId: section.id,
     sectionName: section.name,
     items,
-    qa: { ...evaluation, retriesUsed, radarCandidateCount: candidates.length },
+    qa: {
+      ...evaluation,
+      retriesUsed,
+      radarCandidateCount: radarCandidates.length,
+      rssCount: rssItems.length,
+      usedWebSearch,
+    },
   };
 }
 
-async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model }) {
+async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model, geminiApiKey }) {
   const allTitles = sectionsData.flatMap((s) => s.items.map((i) => `[${s.sectionName}] ${i.titleKey}`));
-  console.log('  [漏网热点复核官] 正在全网复查是否有遗漏重磅头条或中国民生热点...');
+  console.log('  [漏网热点复核官] 正在复查是否有遗漏重磅头条或中国民生热点...');
 
-  const res = await callOpenRouter({
+  const res = await runLiveSearch({
+    settings,
     apiKey,
-    baseUrl: settings.openrouter.baseUrl,
     model,
-    fallbackModel: settings.openrouter.fallbackModel,
-    enableWebSearch: settings.openrouter.enableWebSearch,
-    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
-    webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
-    reasoningEffort: settings.openrouter.reasoningEffort,
-    temperature: 0.25,
-    maxTokens: 7000,
-    messages: [
-      {
-        role: 'system',
-        content:
-          '你是「朝闻晨报」总值班漏网热点复核官。请用联网搜索检查过去二十四小时全球重大突发头条、科技AI大事件以及中国国内民生热榜（就业物价、医疗教育、欠薪维权、灾害事故、普通人疾苦，排除娱乐体育），对照已写清单找出真正遗漏的重磅新闻。若没有重大遗漏，返回空数组，绝不硬凑或编造。',
-      },
-      {
-        role: 'user',
-        content: [
-          `基准日期（旧金山时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
-          '今日已覆盖新闻清单：',
-          allTitles.map((t) => `- ${t}`).join('\n'),
-          '',
-          '如果发现真正遗漏的重磅新闻，请按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
-          '<<<ITEM>>>',
-          '目标板块：全球政经与地缘 或 全球金融与财经 或 亚太与海外华语 或 中国大陆突发与社会热点 或 人工智能产业',
-          '层级：重点深讲 或 快讯速览',
-          '事件名：简洁中文事件名',
-          '信源：中文信源一、中文信源二',
-          '正文：完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）',
-          '<<<END>>>',
-        ].join('\n'),
-      },
-    ],
+    geminiApiKey,
+    maxTotalResults: 5,
+    maxTokens: 5000,
+    system:
+      '你是「朝闻晨报」总值班漏网热点复核官。请用联网搜索检查过去二十四小时全球重大突发头条、科技AI大事件以及中国国内民生热榜（就业物价、医疗教育、欠薪维权、灾害事故、普通人疾苦，排除娱乐体育），对照已写清单找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏',
+    prompt: [
+      `基准日期（旧金山时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
+      '今日已覆盖新闻清单：',
+      allTitles.map((t) => `- ${t}`).join('\n'),
+      '',
+      '如果发现真正遗漏的重磅新闻，请按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
+      '<<<ITEM>>>',
+      '目标板块：全球政经与地缘 或 全球金融与财经 或 亚太与海外华语 或 中国大陆突发与社会热点 或 人工智能产业',
+      '层级：重点深讲 或 快讯速览',
+      '事件名：简洁中文事件名',
+      '信源：中文信源一、中文信源二',
+      '正文：完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）',
+      '<<<END>>>',
+    ].join('\n'),
   });
 
   try {
@@ -615,6 +701,8 @@ function assembleIssue({ dateInfo, settings, sectionsData, glue, gapAdded, model
         charCount: s.qa.charCount,
         minChars: s.qa.minChars,
         retriesUsed: s.qa.retriesUsed || 0,
+        rssCount: s.qa.rssCount ?? 0,
+        usedWebSearch: Boolean(s.qa.usedWebSearch),
         issues: s.qa.issues || [],
       })),
     },
@@ -637,6 +725,7 @@ async function main() {
     result = buildDemoIssue(dateInfo, settings);
   } else {
     const apiKey = process.env.OPENROUTER_API_KEY || '';
+    const geminiApiKey = process.env.GEMINI_API_KEY || '';
     const model = process.env.OPENROUTER_MODEL || settings.openrouter.model;
     if (!apiKey) {
       throw new Error('缺少 OPENROUTER_API_KEY。如仅想本地预览页面效果，请运行 npm run generate:demo。');
@@ -644,6 +733,9 @@ async function main() {
 
     const activeSections = getSectionsForWeekday(dateInfo.weekdayEn);
     console.log(`今日按顺序执行 ${activeSections.length} 个板块：${activeSections.map((s) => s.name).join(' → ')}`);
+    console.log(
+      `省钱模式：免费RSS主力抓取已开启 ｜ 实时联网搜通道：${geminiApiKey ? 'Google 免费搜索优先（OpenRouter 兜底）' : 'OpenRouter 精控兜底（如需接近 $0，可添加 GEMINI_API_KEY）'}`
+    );
 
     const historyCutoff = subtractDaysIso(dateInfo.isoDate, Number(settings.quality.historyDays || 7));
     const historyEvents = await loadHistory(historyCutoff);
@@ -658,6 +750,7 @@ async function main() {
           settings,
           apiKey,
           model,
+          geminiApiKey,
           coveredToday,
           historyEvents,
         });
@@ -701,7 +794,7 @@ async function main() {
     let gapAdded = 0;
     if (settings.quality.enableGapCheck) {
       try {
-        gapAdded = await runGapCheck({ sectionsData, dateInfo, settings, apiKey, model });
+        gapAdded = await runGapCheck({ sectionsData, dateInfo, settings, apiKey, model, geminiApiKey });
       } catch (err) {
         console.warn(`  [漏网复核异常跳过] ${err.message}`);
       }

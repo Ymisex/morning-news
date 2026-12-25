@@ -139,10 +139,13 @@
           sec.issues && sec.issues.length
             ? `<div class="qa-sec-issues">${sec.issues.map(escapeHtml).join('；')}</div>`
             : '';
+        const sourceTag = sec.rssCount
+          ? ` · RSS ${sec.rssCount}${sec.usedWebSearch ? '+联网' : ''}`
+          : sec.usedWebSearch ? ' · 联网' : '';
         return `
           <div class="qa-sec-row">
             <div class="qa-sec-top"><span>${escapeHtml(sec.sectionName)}</span>${badge}</div>
-            <div class="qa-sec-meta">${sec.itemCount}/${sec.minItems} 条 · ${sec.charCount} 字 · 补写 ${sec.retriesUsed || 0} 次</div>
+            <div class="qa-sec-meta">${sec.itemCount}/${sec.minItems} 条 · ${sec.charCount} 字${sourceTag} · 补写 ${sec.retriesUsed || 0} 次</div>
             ${issuesHtml}
           </div>
         `;

@@ -42,6 +42,7 @@ jobs:
       - name: 自动计算 GitHub Pages 网址并执行顺序采编流水线
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
           OPENROUTER_EDITOR_MODEL: ${{ vars.OPENROUTER_EDITOR_MODEL }}
           FORCE_WEEKDAY: ${{ github.event.inputs.force_weekday }}

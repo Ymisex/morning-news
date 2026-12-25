@@ -10,11 +10,18 @@
     "fallbackModel": "google/gemini-2.5-flash-lite",
     "editorModel": "anthropic/claude-haiku-5.5",
     "enableWebSearch": true,
+    "mode": "hybrid-rss-first",
+    "minRssItemsToSkipSearch": 12,
     "webSearchMaxResults": 5,
-    "webSearchMaxTotalResults": 15,
+    "webSearchMaxTotalResults": 10,
     "reasoningEffort": "low",
     "temperature": 0.35,
     "maxTokensPerCall": 12000
+  },
+  "geminiSearch": {
+    "enabled": true,
+    "model": "gemini-2.5-flash-lite",
+    "fallbackModel": "gemini-2.5-flash"
   },
   "quality": {
     "maxRetriesPerSection": 2,
