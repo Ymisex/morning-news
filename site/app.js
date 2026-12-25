@@ -139,9 +139,11 @@
           sec.issues && sec.issues.length
             ? `<div class="qa-sec-issues">${sec.issues.map(escapeHtml).join('；')}</div>`
             : '';
-        const sourceTag = sec.rssCount
-          ? ` · RSS ${sec.rssCount}${sec.usedWebSearch ? '+联网' : ''}`
-          : sec.usedWebSearch ? ' · 联网' : '';
+        const tags = [];
+        if (sec.rssCount) tags.push(`RSS ${sec.rssCount}`);
+        if (sec.freeSearchCount) tags.push(`免费搜 ${sec.freeSearchCount}`);
+        else if (sec.usedWebSearch) tags.push('联网');
+        const sourceTag = tags.length ? ` · ${tags.join('+')}` : '';
         return `
           <div class="qa-sec-row">
             <div class="qa-sec-top"><span>${escapeHtml(sec.sectionName)}</span>${badge}</div>

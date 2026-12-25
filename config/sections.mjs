@@ -207,13 +207,80 @@ export const SECTIONS = [
       '所有媒体、作品、游戏与平台名称一律使用标准中文译名，不留英文缩写。',
     ].join('\n'),
   },
+  {
+    id: 'serendipity',
+    name: '未知领域与破茧视野',
+    schedule: 'daily',
+    timeRangeLabel: '近期鲜活报道与跨学科新发现',
+    minItems: 3,
+    targetItemsLabel: '严格三条（每天轮换三个不同冷门领域）',
+    minChars: 650,
+    minDeepItems: 3,
+    forbiddenKeywords: ['体育', '足球', '篮球', '网球', '羽毛球', '棒球', '高尔夫', '橄榄球', '冰球', 'F1', '赛车', '奥运', '联赛', '世界杯', '英超', '欧冠', 'NBA'],
+    requiredKeywords: [],
+    sources: '史密森尼杂志、永旺思想杂志、冷门地图奇观、鹦鹉螺跨学科杂志、生命科学网及全球冷门领域真实报道',
+    radarQueries: [
+      'fascinating niche science history anthropology architecture discovery recent article',
+      'unexpected cultural design linguistics ecology hidden infrastructure recent story',
+    ],
+    editorialBrief: [
+      '这是一个专门帮听众“破除信息茧房”的彩蛋板块，严格只写三条（每条220到300字）。',
+      '绝对禁区：严禁任何体育赛事或运动相关内容（如足球、篮球、网球、赛车、奥运、联赛等），严禁娱乐八卦、饭圈、养生鸡汤、带货软文，也不要重复前面政经、金融、亚太、中国突发、人工智能板块的常见老话题。',
+      '每条务必挑一个彼此完全不同的跨学科冷门真实故事（如考古人类学、深海生态、城市建筑、海底光缆与航运、古籍印刷、濒危语言、行为心理实验、全球农业粮食、法医与破案科学、声音与小众音乐史、工业设计、火山地震、拉美或非洲冷门社会故事等）。',
+      '用有画面感、像朋友喝咖啡聊奇闻一样的自然口吻拆解三件事：最近发现了什么新鲜事或反常识现象、它背后的底层逻辑是什么、以及和我们熟悉的世界有什么奇妙联系。',
+    ].join('\n'),
+  },
 ];
 
+export const SERENDIPITY_DOMAINS = [
+  { zh: '考古与人类学新发现', en: 'archaeology anthropology ancient discovery' },
+  { zh: '深海与极端生态', en: 'deep sea extreme ecology marine biology discovery' },
+  { zh: '城市规划与建筑奇观', en: 'urban planning architecture design hidden city' },
+  { zh: '全球农业与粮食科技', en: 'agriculture food science heritage crops' },
+  { zh: '语言学与濒危语种', en: 'linguistics endangered language writing system' },
+  { zh: '声音艺术与小众音乐史', en: 'acoustics sound history rare musical instrument' },
+  { zh: '行为心理与社会实验', en: 'behavioral psychology social experiment human decision' },
+  { zh: '法医与古代破案科学', en: 'forensic science cold case history investigation' },
+  { zh: '航海史与天文历法', en: 'maritime history navigation ancient astronomy calendar' },
+  { zh: '工业设计与日用品演化', en: 'industrial design everyday object history ergonomics' },
+  { zh: '全球冷门基础设施与物流', en: 'submarine cable shipping logistics hidden infrastructure' },
+  { zh: '昆虫社会与仿生学', en: 'entomology insect society biomimicry robotics' },
+  { zh: '古籍修复与印刷史', en: 'book restoration typography printing history archive' },
+  { zh: '火山冰川与地球深处', en: 'volcanology glacier geology deep earth' },
+  { zh: '公共卫生与流行病史', en: 'public health epidemiology medical history' },
+  { zh: '非主流哲学与思想史', en: 'philosophy history of ideas ethics culture' },
+  { zh: '睡眠梦境与认知神经', en: 'sleep dreaming cognitive science perception' },
+  { zh: '拉美与非洲冷门社会故事', en: 'Latin America Africa local culture innovation story' },
+  { zh: '气候工程与极地考察', en: 'polar expedition climate adaptation geoengineering' },
+  { zh: '密码学历史与信息编码', en: 'cryptography history cipher information theory' },
+  { zh: '微生态与真菌网络', en: 'mycology fungi network microbiome discovery' },
+  { zh: '博物学收藏与自然史博物馆', en: 'natural history museum specimen archive discovery' },
+  { zh: '手工艺传承与传统材料', en: 'traditional craft ceramics textile materials science' },
+  { zh: '地图学与边境地理奇闻', en: 'cartography geography border enclave mapping' },
+];
+
+export function pickDailySerendipityDomains(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const start = Date.UTC(y, 0, 1);
+  const cur = Date.UTC(y, m - 1, d);
+  const dayOfYear = Math.floor((cur - start) / 86400000);
+  const total = SERENDIPITY_DOMAINS.length;
+  // Step by 3 so consecutive days rotate completely fresh domains without repeating for 8 days
+  const base = (dayOfYear * 3) % total;
+  return [
+    SERENDIPITY_DOMAINS[base % total],
+    SERENDIPITY_DOMAINS[(base + 7) % total],
+    SERENDIPITY_DOMAINS[(base + 15) % total],
+  ];
+}
+
 export function getSectionsForWeekday(weekdayEn) {
-  return SECTIONS.filter((section) => {
-    if (section.schedule === 'daily') return true;
-    if (section.schedule === 'saturday' && weekdayEn === 'Saturday') return true;
-    if (section.schedule === 'sunday' && weekdayEn === 'Sunday') return true;
-    return false;
-  });
+  const dailyCore = SECTIONS.filter((s) => s.schedule === 'daily' && s.id !== 'serendipity');
+  const weekend = SECTIONS.filter(
+    (s) =>
+      (s.schedule === 'saturday' && weekdayEn === 'Saturday') ||
+      (s.schedule === 'sunday' && weekdayEn === 'Sunday')
+  );
+  const serendipity = SECTIONS.filter((s) => s.id === 'serendipity');
+  return [...dailyCore, ...weekend, ...serendipity];
 }

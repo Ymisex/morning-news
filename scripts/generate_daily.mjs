@@ -2,8 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SECTION_FEEDS } from '../config/feeds.mjs';
-import { getSectionsForWeekday } from '../config/sections.mjs';
+import { getSectionsForWeekday, pickDailySerendipityDomains } from '../config/sections.mjs';
 import { rebuildSiteArtifacts } from './build_site.mjs';
+import { formatSearchDigest, runFreeWebQueries } from './utils/freeSearch.mjs';
 import { searchWithGeminiGrounding } from './utils/geminiSearch.mjs';
 import {
   callOpenRouter,
@@ -115,6 +116,8 @@ async function runRadarAndDraft({
   apiKey,
   model,
   geminiApiKey,
+  tavilyApiKey,
+  exaApiKey,
   coveredToday,
   historyEvents,
 }) {
@@ -124,6 +127,16 @@ async function runRadarAndDraft({
   const todayBlock = coveredToday.length
     ? coveredToday.map((e) => `- ${e.titleKey}`).join('\n')
     : '（当前是今日第一个板块）';
+
+  const isSerendipity = section.id === 'serendipity';
+  const dailyDomains = isSerendipity ? pickDailySerendipityDomains(dateInfo.isoDate) : [];
+  const effectiveQueries = isSerendipity
+    ? dailyDomains.map((d) => `${d.en} recent discovery or story`)
+    : section.radarQueries;
+
+  if (isSerendipity) {
+    console.log(`  [今日破茧三领域] ${dailyDomains.map((d) => d.zh).join(' ｜ ')}`);
+  }
 
   // Step A-1: Fetch verified free RSS feeds first ($0 cost!)
   const feedConfig = SECTION_FEEDS[section.id];
@@ -137,20 +150,51 @@ async function runRadarAndDraft({
     );
   }
 
+  // Step A-2: Free fresh web search via Tavily (1,000/mo free) and/or Exa ($10/mo free)
+  let freeSearchItems = [];
+  let freeSearchProviders = [];
+  if (tavilyApiKey || exaApiKey) {
+    const querySubset = feedConfig?.alwaysWebSearch || isSerendipity
+      ? effectiveQueries.slice(0, 3)
+      : effectiveQueries.slice(0, 1);
+    const searchTopic = isSerendipity || section.id === 'science-weekly' || section.id === 'acg-weekly'
+      ? 'general'
+      : 'news';
+    const searchDays = isSerendipity ? 14 : (section.schedule === 'daily' ? 2 : 8);
+    const freeRes = await runFreeWebQueries({
+      queries: querySubset,
+      tavilyApiKey,
+      exaApiKey,
+      preferExa: Boolean(feedConfig?.preferExa),
+      topic: searchTopic,
+      days: searchDays,
+      maxPerQuery: isSerendipity ? 4 : 5,
+    });
+    freeSearchItems = freeRes.items;
+    freeSearchProviders = freeRes.usedProviders;
+    if (freeSearchItems.length > 0) {
+      console.log(`  [免费AI搜索] ${section.name} 抓回 ${freeSearchItems.length} 条鲜活报道（通道：${freeSearchProviders.join('+')}，$0）`);
+    }
+  }
+
   const minRss = Number(settings.openrouter.minRssItemsToSkipSearch ?? 12);
-  const needWebSearch = Boolean(feedConfig?.alwaysWebSearch) || rssItems.length < minRss;
+  const enoughFreeSources =
+    (feedConfig?.alwaysWebSearch && freeSearchItems.length >= 6) ||
+    (!feedConfig?.alwaysWebSearch && (rssItems.length + freeSearchItems.length) >= minRss);
+  const needPaidFallbackSearch = !enoughFreeSources;
+
   let searchSourceNote = '';
   let radarCandidates = [];
-  let usedWebSearch = false;
+  let usedWebSearch = freeSearchItems.length > 0;
 
-  // Step A-2: Only call live web search for `china-mainland` or if RSS returned too few items
-  if (needWebSearch) {
+  // Step A-3: Only fall back to Gemini/OpenRouter web search when free RSS + Tavily/Exa are insufficient
+  if (needPaidFallbackSearch) {
     usedWebSearch = true;
     const radarSystem =
       '你是新闻雷达检索助手。请充分使用联网搜索工具排查过去窗口内的核心头条、国内民生热榜与重要深度报道，只输出真实的候选事件清单 JSON，绝不编造。';
     const radarPrompt = [
       `目标板块：${section.name}（时间范围：${section.timeRangeLabel}，旧金山时间基准：${dateInfo.displayDate} ${dateInfo.weekdayZh}）`,
-      `推荐检索方向：\n${section.radarQueries.map((q) => `- ${q}`).join('\n')}`,
+      `推荐检索方向：\n${effectiveQueries.map((q) => `- ${q}`).join('\n')}`,
       `本板块目标体量：${section.targetItemsLabel}`,
       `采编细则：\n${section.editorialBrief}`,
       rssItems.length
@@ -168,7 +212,7 @@ async function runRadarAndDraft({
       '}',
     ].join('\n');
 
-    console.log(`  [补充联网雷达] ${section.name}（${feedConfig?.alwaysWebSearch ? '民生热榜与突发必搜' : 'RSS条数不足触发兜底'}）...`);
+    console.log(`  [兜底联网雷达] ${section.name}（${feedConfig?.alwaysWebSearch ? '民生热榜与突发必搜' : '免费源不足触发兜底'}）...`);
     const radarRes = await runLiveSearch({
       system: radarSystem,
       prompt: radarPrompt,
@@ -183,15 +227,23 @@ async function runRadarAndDraft({
     searchSourceNote = radarCandidates.length
       ? radarCandidates.map((c, idx) => `${idx + 1}. 【${c.category || '要闻'}｜${c.tier === 'deep' ? '重点' : '速览'}】${c.titleKey || ''}：${c.newAngle || ''}（信源：${(c.sources || []).join('、') || '见检索'}）`).join('\n')
       : radarRes.content.slice(0, 14000);
+  } else if (freeSearchItems.length > 0) {
+    console.log(`  [跳过付费搜索] ${section.name} 已由免费搜索(${freeSearchProviders.join('+')})+RSS 撑满`);
   } else {
     console.log(`  [跳过付费搜索] ${section.name} 直接采用免费一手 RSS 池（省下联网费）`);
   }
 
+  const freeSearchText = freeSearchItems.length ? formatSearchDigest(freeSearchItems) : '';
   const rssDigestText = rssItems.length ? formatRssDigest(rssItems) : '';
   const radarContext = [
-    searchSourceNote ? `【联网搜索雷达清单】\n${searchSourceNote}` : '',
+    freeSearchText ? `【免费鲜活联网搜索素材】\n${freeSearchText}` : '',
+    searchSourceNote ? `【补充联网搜索雷达清单】\n${searchSourceNote}` : '',
     rssDigestText ? `【权威媒体免费订阅一手头条池】\n${rssDigestText}` : '',
   ].filter(Boolean).join('\n\n');
+
+  const serendipityDirective = isSerendipity
+    ? `\n今日指定探索的三个冷门破茧领域（尽量各选一条，如某领域素材实在太少可换成素材池里其他冷门跨学科领域，但绝不能碰体育和常见时政科技）：${dailyDomains.map((d) => d.zh).join('、')}。\n`
+    : '';
 
   // Step B: Write polished broadcast items using crash-proof <<<ITEM>>> block format (no web search cost)
   const draftMessages = [
@@ -201,7 +253,7 @@ async function runRadarAndDraft({
       content: [
         `请严格依据下方提供的一手真实素材，完成「${section.name}」的完整播报条目。`,
         `目标体量：${section.targetItemsLabel}（硬底线至少 ${section.minItems} 条，总字数至少 ${section.minChars} 字，重点深讲至少 ${section.minDeepItems} 条；精选即可，尽量不超过目标上限太多，避免听觉疲劳）。`,
-        '',
+        serendipityDirective,
         `采编规则：\n${section.editorialBrief}`,
         '',
         `可用真实素材池：\n${radarContext}`,
@@ -222,7 +274,7 @@ async function runRadarAndDraft({
     },
   ];
 
-  console.log(`  [正式采编] ${section.name}（RSS ${rssItems.length} 条 + 联网 ${radarCandidates.length} 条）...`);
+  console.log(`  [正式采编] ${section.name}（RSS ${rssItems.length} + 免费搜 ${freeSearchItems.length} + 兜底搜 ${radarCandidates.length}）...`);
   const draftRes = await callOpenRouter({
     apiKey,
     baseUrl: settings.openrouter.baseUrl,
@@ -231,15 +283,18 @@ async function runRadarAndDraft({
     messages: draftMessages,
     enableWebSearch: false,
     reasoningEffort: settings.openrouter.reasoningEffort,
-    temperature: settings.openrouter.temperature,
+    temperature: isSerendipity ? 0.5 : settings.openrouter.temperature,
     maxTokens: settings.openrouter.maxTokensPerCall,
   });
 
   let items = parseDraftItems(draftRes.content);
+  if (isSerendipity && items.length > 3) {
+    items = items.slice(0, 3);
+  }
   let evaluation = evaluateSectionQuality(section, items);
   let retriesUsed = 0;
 
-  // Step C: Hard Quality Gate with cost-smart retry (prefer free RSS leftovers first; only web-search if needed)
+  // Step C: Hard Quality Gate with cost-smart retry (reuse local pool first)
   const maxRetries = Number(settings.quality.maxRetriesPerSection ?? 2);
   while (!evaluation.passed && retriesUsed < maxRetries) {
     retriesUsed += 1;
@@ -250,7 +305,7 @@ async function runRadarAndDraft({
     ].filter(Boolean);
 
     const canReuseLocalContext =
-      (rssItems.length + radarCandidates.length >= section.minItems) ||
+      (rssItems.length + freeSearchItems.length + radarCandidates.length >= section.minItems) ||
       (evaluation.itemCount >= section.minItems && evaluation.charCount >= section.minChars * 0.85);
     const supplementPrompt = canReuseLocalContext
       ? `${buildSupplementPrompt(section, evaluation, existingKeys)}\n\n不要重复联网乱搜，请直接基于已抓取到的真实素材补写并把重点条目讲透（不要重复已写事件，也不要编造）：\n${radarContext.slice(0, 14000)}`
@@ -292,6 +347,9 @@ async function runRadarAndDraft({
           if (key) seenKeys.add(key);
         }
       }
+      if (isSerendipity && items.length > 3) {
+        items = items.slice(0, 3);
+      }
     } catch (err) {
       console.warn(`  [补写跳过] ${section.name}：${err.message}`);
     }
@@ -300,7 +358,7 @@ async function runRadarAndDraft({
   }
 
   console.log(
-    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | RSS:${rssItems.length} 联网:${usedWebSearch ? '是' : '否'} | 补写 ${retriesUsed} 次`
+    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | RSS:${rssItems.length} 免费搜:${freeSearchItems.length} 付费搜:${needPaidFallbackSearch ? '是' : '否'} | 补写 ${retriesUsed} 次`
   );
 
   return {
@@ -312,39 +370,90 @@ async function runRadarAndDraft({
       retriesUsed,
       radarCandidateCount: radarCandidates.length,
       rssCount: rssItems.length,
+      freeSearchCount: freeSearchItems.length,
+      freeSearchProviders,
       usedWebSearch,
+      usedPaidSearch: needPaidFallbackSearch,
     },
   };
 }
 
-async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model, geminiApiKey }) {
+async function runGapCheck({
+  sectionsData,
+  dateInfo,
+  settings,
+  apiKey,
+  model,
+  geminiApiKey,
+  tavilyApiKey,
+  exaApiKey,
+}) {
   const allTitles = sectionsData.flatMap((s) => s.items.map((i) => `[${s.sectionName}] ${i.titleKey}`));
   console.log('  [漏网热点复核官] 正在复查是否有遗漏重磅头条或中国民生热点...');
 
-  const res = await runLiveSearch({
-    settings,
-    apiKey,
-    model,
-    geminiApiKey,
-    maxTotalResults: 5,
-    maxTokens: 5000,
-    system:
-      '你是「朝闻晨报」总值班漏网热点复核官。请用联网搜索检查过去二十四小时全球重大突发头条、科技AI大事件以及中国国内民生热榜（就业物价、医疗教育、欠薪维权、灾害事故、普通人疾苦，排除娱乐体育），对照已写清单找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏',
-    prompt: [
-      `基准日期（旧金山时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
-      '今日已覆盖新闻清单：',
-      allTitles.map((t) => `- ${t}`).join('\n'),
-      '',
-      '如果发现真正遗漏的重磅新闻，最多只补录最关键的三条，并按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
-      '<<<ITEM>>>',
-      '目标板块：全球政经与地缘 或 全球金融与财经 或 亚太与海外华语 或 中国大陆突发与社会热点 或 人工智能产业',
-      '层级：重点深讲 或 快讯速览',
-      '事件名：简洁中文事件名',
-      '信源：中文信源一、中文信源二',
-      '正文：完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）',
-      '<<<END>>>',
-    ].join('\n'),
-  });
+  let freeGapItems = [];
+  if (tavilyApiKey || exaApiKey) {
+    const gFree = await runFreeWebQueries({
+      queries: [
+        'major breaking world news tech headlines past 24 hours',
+        '中国 国内 民生 社会热点 突发 维权 事故 过去24小时',
+      ],
+      tavilyApiKey,
+      exaApiKey,
+      topic: 'news',
+      days: 1,
+      maxPerQuery: 5,
+    });
+    freeGapItems = gFree.items;
+    if (freeGapItems.length > 0) {
+      console.log(`    [漏网复核免费搜] 已通过 ${gFree.usedProviders.join('+')} 抓回 ${freeGapItems.length} 条头条核对（$0）。`);
+    }
+  }
+
+  const gapPrompt = [
+    `基准日期（旧金山时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
+    '今日已覆盖新闻清单：',
+    allTitles.map((t) => `- ${t}`).join('\n'),
+    freeGapItems.length ? `\n最新核对头条池：\n${formatSearchDigest(freeGapItems)}` : '',
+    '',
+    '如果发现真正遗漏的重磅新闻（排除体育娱乐），最多只补录最关键的三条，并按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
+    '<<<ITEM>>>',
+    '目标板块：全球政经与地缘 或 全球金融与财经 或 亚太与海外华语 或 中国大陆突发与社会热点 或 人工智能产业',
+    '层级：重点深讲 或 快讯速览',
+    '事件名：简洁中文事件名',
+    '信源：中文信源一、中文信源二',
+    '正文：完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）',
+    '<<<END>>>',
+  ].join('\n');
+
+  const gapSystem =
+    '你是「朝闻晨报」总值班漏网热点复核官。对照今日已写清单与最新头条核对过去二十四小时全球重大突发、科技AI大事件以及中国国内民生热榜（就业物价、医疗教育、欠薪维权、灾害事故、普通人疾苦，排除娱乐体育），找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏';
+
+  const res = freeGapItems.length >= 4
+    ? await callOpenRouter({
+        apiKey,
+        baseUrl: settings.openrouter.baseUrl,
+        model,
+        fallbackModel: settings.openrouter.fallbackModel,
+        messages: [
+          { role: 'system', content: gapSystem },
+          { role: 'user', content: gapPrompt },
+        ],
+        enableWebSearch: false,
+        reasoningEffort: settings.openrouter.reasoningEffort,
+        temperature: 0.25,
+        maxTokens: 5000,
+      })
+    : await runLiveSearch({
+        settings,
+        apiKey,
+        model,
+        geminiApiKey,
+        maxTotalResults: 5,
+        maxTokens: 5000,
+        system: gapSystem,
+        prompt: gapPrompt,
+      });
 
   try {
     if (/^无遗漏[。.\s]*$/.test(res.content.trim()) || (res.content.trim().length < 25 && res.content.includes('无遗漏'))) {
@@ -483,8 +592,9 @@ function buildFallbackGlue(sectionsData, dateInfo, settings) {
     'asia-pacific': '接下来把目光拉近，聊聊今天的亚太与海外华语观察。',
     'china-mainland': '说完海外与区域动向，下面是中国大陆突发与社会民生热点。',
     'ai-industry': '科技这边同样热闹，下面进入今天的人工智能产业追踪。',
-    'science-weekly': '今天是周六，最后再为你送上本周全球前沿科学突破周报。',
-    'acg-weekly': '今天是周日，最后换个轻松一点的话题，进入本周中日韩美二次元产业周报。',
+    'science-weekly': '今天是周六，接下来再为你送上本周全球前沿科学突破周报。',
+    'acg-weekly': '今天是周日，接下来换个轻松一点的话题，进入本周中日韩美二次元产业周报。',
+    serendipity: '节目的最后，留出三分钟给今天最特别的一个角落，带你看三件平时可能不会刷到的新鲜事，破一破我们的信息茧房。',
   };
   const transitions = {};
   sectionsData.forEach((s, idx) => {
@@ -704,6 +814,7 @@ function assembleIssue({ dateInfo, settings, sectionsData, glue, gapAdded, model
         minChars: s.qa.minChars,
         retriesUsed: s.qa.retriesUsed || 0,
         rssCount: s.qa.rssCount ?? 0,
+        freeSearchCount: s.qa.freeSearchCount ?? 0,
         usedWebSearch: Boolean(s.qa.usedWebSearch),
         issues: s.qa.issues || [],
       })),
@@ -728,6 +839,8 @@ async function main() {
   } else {
     const apiKey = process.env.OPENROUTER_API_KEY || '';
     const geminiApiKey = process.env.GEMINI_API_KEY || '';
+    const tavilyApiKey = process.env.TAVILY_API_KEY || '';
+    const exaApiKey = process.env.EXA_API_KEY || '';
     const model = process.env.OPENROUTER_MODEL || settings.openrouter.model;
     if (!apiKey) {
       throw new Error('缺少 OPENROUTER_API_KEY。如仅想本地预览页面效果，请运行 npm run generate:demo。');
@@ -735,8 +848,13 @@ async function main() {
 
     const activeSections = getSectionsForWeekday(dateInfo.weekdayEn);
     console.log(`今日按顺序执行 ${activeSections.length} 个板块：${activeSections.map((s) => s.name).join(' → ')}`);
+    const freeEngines = [
+      tavilyApiKey ? 'Tavily' : '',
+      exaApiKey ? 'Exa' : '',
+      geminiApiKey ? 'Gemini搜索' : '',
+    ].filter(Boolean);
     console.log(
-      `省钱模式：免费RSS主力抓取已开启 ｜ 实时联网搜通道：${geminiApiKey ? 'Google 免费搜索优先（OpenRouter 兜底）' : 'OpenRouter 精控兜底（如需接近 $0，可添加 GEMINI_API_KEY）'}`
+      `免费搜索通道：${freeEngines.length ? freeEngines.join(' + ') : '未配置（可免费申请 Tavily/Exa 密钥零元增强鲜活度）'} ｜ 免费RSS：已开启`
     );
 
     const historyCutoff = subtractDaysIso(dateInfo.isoDate, Number(settings.quality.historyDays || 7));
@@ -753,6 +871,8 @@ async function main() {
           apiKey,
           model,
           geminiApiKey,
+          tavilyApiKey,
+          exaApiKey,
           coveredToday,
           historyEvents,
         });
@@ -796,7 +916,16 @@ async function main() {
     let gapAdded = 0;
     if (settings.quality.enableGapCheck) {
       try {
-        gapAdded = await runGapCheck({ sectionsData, dateInfo, settings, apiKey, model, geminiApiKey });
+        gapAdded = await runGapCheck({
+          sectionsData,
+          dateInfo,
+          settings,
+          apiKey,
+          model,
+          geminiApiKey,
+          tavilyApiKey,
+          exaApiKey,
+        });
       } catch (err) {
         console.warn(`  [漏网复核异常跳过] ${err.message}`);
       }

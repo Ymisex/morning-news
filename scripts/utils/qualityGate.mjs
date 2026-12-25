@@ -30,6 +30,11 @@ export function evaluateSectionQuality(section, items) {
     }
   }
 
+  const forbiddenHits = (section.forbiddenKeywords || []).filter((kw) => combinedText.includes(kw));
+  if (forbiddenHits.length > 0) {
+    issues.push(`出现禁止内容关键词：${forbiddenHits.join('、')}`);
+  }
+
   const passed = issues.length === 0;
   return {
     sectionId: section.id,

@@ -105,4 +105,18 @@ export const SECTION_FEEDS = {
       { name: '中日韩美漫画动画聚合', url: 'https://news.google.com/rss/search?q=manga+OR+webtoon+OR+anime+China+Japan+Korea+when:7d&hl=en-US&gl=US&ceid=US:en' },
     ],
   },
+  serendipity: {
+    windowHours: 24 * 14,
+    maxPerFeed: 8,
+    maxTotal: 35,
+    alwaysWebSearch: false,
+    preferExa: true,
+    feeds: [
+      { name: '史密森尼杂志', url: 'https://www.smithsonianmag.com/rss/latest_articles/' },
+      { name: '永旺思想杂志', url: 'https://aeon.co/feed.rss' },
+      { name: '冷门地图奇观', url: 'https://www.atlasobscura.com/feeds/latest' },
+      { name: '鹦鹉螺跨学科杂志', url: 'https://nautil.us/feed/' },
+      { name: '生命科学网', url: 'https://www.livescience.com/feeds/all' },
+    ],
+  },
 };
