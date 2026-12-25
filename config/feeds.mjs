@@ -52,13 +52,15 @@ export const SECTION_FEEDS = {
   },
   'china-mainland': {
     windowHours: 36,
-    maxPerFeed: 12,
-    maxTotal: 35,
-    // Keep OpenRouter web search ON for mainland breaking news, domestic hotlists & livelihood stories
+    maxPerFeed: 20,
+    maxTotal: 55,
+    // Keep live search ON alongside direct TeacherLi/Snowflake RSS feeds
     alwaysWebSearch: true,
     feeds: [
-      { name: '中国民生与维权热榜聚合', url: 'https://news.google.com/rss/search?q=%E4%B8%AD%E5%9B%BD+%E6%B0%91%E7%94%9F+%E7%BB%B4%E6%9D%83+OR+%E6%AC%A0%E8%96%AA+OR+%E4%BA%8B%E6%95%85+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans' },
-      { name: '联合早报中国聚合', url: 'https://news.google.com/rss/search?q=site:zaobao.com.sg+%E4%B8%AD%E5%9B%BD+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans' },
+      { name: '雪花新闻深度整理', url: 'https://teacherli.org/rss.xml' },
+      { name: '雪花新闻实时快讯', url: 'https://teacherli.org/flash.xml' },
+      { name: '中国大陆民生与维权聚合', url: 'https://news.google.com/rss/search?q=%E4%B8%AD%E5%9B%BD+%E6%B0%91%E7%94%9F+%E7%BB%B4%E6%9D%83+OR+%E6%AC%A0%E8%96%AA+OR+%E4%BA%8B%E6%95%85+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans' },
+      { name: '联合早报中国报道', url: 'https://news.google.com/rss/search?q=site:zaobao.com.sg+%E4%B8%AD%E5%9B%BD+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans' },
       { name: '南华早报中国版', url: 'https://www.scmp.com/rss/4/feed' },
     ],
   },
