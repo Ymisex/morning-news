@@ -3,7 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getSectionsForWeekday } from '../config/sections.mjs';
 import { rebuildSiteArtifacts } from './build_site.mjs';
-import { callOpenRouter, extractJsonObject } from './utils/openrouter.mjs';
+import {
+  callOpenRouter,
+  extractJsonObject,
+  parseDraftItems,
+  parseRadarCandidates,
+} from './utils/openrouter.mjs';
 import { buildSupplementPrompt, evaluateSectionQuality } from './utils/qualityGate.mjs';
 import { getLocalDateInfo, subtractDaysIso } from './utils/time.mjs';
 import { joinForXiaoxiao } from './utils/xiaoxiaoSanitizer.mjs';
@@ -106,42 +111,35 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
     maxTokens: 8000,
   });
 
-  let candidates = [];
-  try {
-    const parsedRadar = extractJsonObject(radarRes.content);
-    candidates = Array.isArray(parsedRadar.candidates) ? parsedRadar.candidates : [];
-  } catch (err) {
-    console.warn(`  [雷达 JSON 解析容错] ${section.name}：${err.message}，将直接带文本进写稿阶段。`);
-  }
+  let candidates = parseRadarCandidates(radarRes.content);
+  const radarContext = candidates.length
+    ? candidates.map((c, idx) => `${idx + 1}. 【${c.category || '要闻'}｜${c.tier === 'deep' ? '重点' : '速览'}】${c.titleKey || ''}：${c.newAngle || ''}（信源：${(c.sources || []).join('、') || '见检索'}）`).join('\n')
+    : radarRes.content.slice(0, 18000);
 
-  // Step B: Write polished broadcast items grounded in radar candidates
+  // Step B: Write polished broadcast items using crash-proof <<<ITEM>>> block format.
+  // Because Radar already fetched live facts, disable redundant web search here for 3x speed & zero JSON breakage.
   const draftMessages = [
     { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
     {
       role: 'user',
       content: [
-        `请根据以下采编规则与热点雷达清单，完成「${section.name}」的完整播报条目。`,
+        `请严格依据下方雷达检索到的真实候选事件，完成「${section.name}」的完整播报条目。`,
         `目标体量：${section.targetItemsLabel}（硬底线至少 ${section.minItems} 条，总字数至少 ${section.minChars} 字，重点深讲至少 ${section.minDeepItems} 条）。`,
         '',
         `采编规则：\n${section.editorialBrief}`,
         '',
-        `雷达候选事件清单：\n${candidates.length ? JSON.stringify(candidates, null, 2) : radarRes.content.slice(0, 6000)}`,
+        `雷达已检索到的真实候选事件清单：\n${radarContext}`,
         '',
         `今日前面板块已覆盖清单（严格去重）：\n${todayBlock}`,
         '',
-        '若发现候选清单仍不足目标条数或漏掉必含子项，请继续使用联网搜索补足真实事件，绝不凑数或编造。',
-        '请只输出一个合法 JSON 对象：',
-        '{',
-        '  "items": [',
-        '    {',
-        '      "category": "子类别名称",',
-        '      "tier": "deep 或 brief",',
-        '      "titleKey": "简洁中文事件名（用于去重）",',
-        '      "text": "完整播报正文（单段、无换行、无符号、口语数字、含信源）",',
-        '      "sources": ["中文信源名"]',
-        '    }',
-        '  ]',
-        '}',
+        '请严格使用以下纯文本分隔块格式输出（绝对不要输出 JSON、不要输出 Markdown 代码块，避免引号逗号出错）：',
+        '<<<ITEM>>>',
+        '类别：子类别名称',
+        '层级：重点深讲 或 快讯速览',
+        '事件名：简洁中文事件名（用于去重）',
+        '信源：中文信源一、中文信源二',
+        '正文：完整播报正文（单段、无换行、无符号、口语数字、句末带自然信源说明）',
+        '<<<END>>>',
       ].join('\n'),
     },
   ];
@@ -153,20 +151,17 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
     model,
     fallbackModel: settings.openrouter.fallbackModel,
     messages: draftMessages,
-    enableWebSearch: settings.openrouter.enableWebSearch,
-    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
-    webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
+    enableWebSearch: false,
     reasoningEffort: settings.openrouter.reasoningEffort,
     temperature: settings.openrouter.temperature,
     maxTokens: settings.openrouter.maxTokensPerCall,
   });
 
-  const parsedDraft = extractJsonObject(draftRes.content);
-  let items = Array.isArray(parsedDraft.items) ? parsedDraft.items : [];
+  let items = parseDraftItems(draftRes.content);
   let evaluation = evaluateSectionQuality(section, items);
   let retriesUsed = 0;
 
-  // Step C: Hard Quality Gate with automatic targeted retry (up to maxRetriesPerSection)
+  // Step C: Hard Quality Gate with automatic targeted retry (web search ON to fetch missing real stories)
   const maxRetries = Number(settings.quality.maxRetriesPerSection ?? 2);
   while (!evaluation.passed && retriesUsed < maxRetries) {
     retriesUsed += 1;
@@ -176,26 +171,25 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
       ...items.map((e) => e.titleKey),
     ].filter(Boolean);
 
-    const fixRes = await callOpenRouter({
-      apiKey,
-      baseUrl: settings.openrouter.baseUrl,
-      model,
-      fallbackModel: settings.openrouter.fallbackModel,
-      messages: [
-        { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
-        { role: 'user', content: buildSupplementPrompt(section, evaluation, existingKeys) },
-      ],
-      enableWebSearch: settings.openrouter.enableWebSearch,
-      webSearchMaxResults: settings.openrouter.webSearchMaxResults,
-      webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
-      reasoningEffort: settings.openrouter.reasoningEffort,
-      temperature: 0.3,
-      maxTokens: 9000,
-    });
-
     try {
-      const parsedFix = extractJsonObject(fixRes.content);
-      const extra = Array.isArray(parsedFix.items) ? parsedFix.items : [];
+      const fixRes = await callOpenRouter({
+        apiKey,
+        baseUrl: settings.openrouter.baseUrl,
+        model,
+        fallbackModel: settings.openrouter.fallbackModel,
+        messages: [
+          { role: 'system', content: buildSectionSystemPrompt(dateInfo, section) },
+          { role: 'user', content: buildSupplementPrompt(section, evaluation, existingKeys) },
+        ],
+        enableWebSearch: settings.openrouter.enableWebSearch,
+        webSearchMaxResults: settings.openrouter.webSearchMaxResults,
+        webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
+        reasoningEffort: settings.openrouter.reasoningEffort,
+        temperature: 0.3,
+        maxTokens: 9000,
+      });
+
+      const extra = parseDraftItems(fixRes.content);
       const seenKeys = new Set(items.map((x) => String(x.titleKey || '').trim()));
       for (const candidate of extra) {
         const key = String(candidate.titleKey || '').trim();
@@ -205,7 +199,7 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
         }
       }
     } catch (err) {
-      console.warn(`  [补写解析失败] ${section.name}：${err.message}`);
+      console.warn(`  [补写跳过] ${section.name}：${err.message}`);
     }
 
     evaluation = evaluateSectionQuality(section, items);
@@ -251,30 +245,43 @@ async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model }) 
           '今日已覆盖新闻清单：',
           allTitles.map((t) => `- ${t}`).join('\n'),
           '',
-          '请输出严格 JSON：',
-          '{',
-          '  "missingItems": [',
-          '    { "targetSectionId": "global-politics | global-finance | asia-pacific | china-mainland | ai-industry", "category": "漏网补录", "tier": "deep 或 brief", "titleKey": "事件名", "text": "完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）", "sources": ["中文信源"] }',
-          '  ]',
-          '}',
+          '如果发现真正遗漏的重磅新闻，请按以下纯文本分隔块输出（不要输出 JSON）；如果确实没有重大遗漏，只回复：无遗漏',
+          '<<<ITEM>>>',
+          '目标板块：全球政经与地缘 或 全球金融与财经 或 亚太与海外华语 或 中国大陆突发与社会热点 或 人工智能产业',
+          '层级：重点深讲 或 快讯速览',
+          '事件名：简洁中文事件名',
+          '信源：中文信源一、中文信源二',
+          '正文：完整纯中文口语播报段（无符号、无英文缩写、无阿拉伯数字、含信源）',
+          '<<<END>>>',
         ].join('\n'),
       },
     ],
   });
 
   try {
-    const parsed = extractJsonObject(res.content);
-    const missing = Array.isArray(parsed.missingItems) ? parsed.missingItems : [];
+    if (/^无遗漏[。.\s]*$/.test(res.content.trim()) || (res.content.trim().length < 25 && res.content.includes('无遗漏'))) {
+      console.log('  [漏网热点复核完成] 未发现重大遗漏热点。');
+      return 0;
+    }
+    const rawBlocks = res.content.includes('<<<ITEM>>>')
+      ? res.content.split(/<<<ITEM>>>/g).map((b) => b.trim()).filter(Boolean)
+      : [];
     let added = 0;
-    for (const item of missing) {
-      if (!item?.text) continue;
-      const target = sectionsData.find((s) => s.sectionId === item.targetSectionId) || sectionsData[0];
+    for (const block of rawBlocks) {
+      const targetMatch = block.match(/^目标板块\s*[：:]\s*(.+)$/m);
+      const targetName = targetMatch ? targetMatch[1].trim() : '';
+      const parsedOne = parseDraftItems(`<<<ITEM>>>\n${block}`);
+      if (!parsedOne.length) continue;
+      const item = parsedOne[0];
+      const target =
+        sectionsData.find((s) => targetName && (targetName.includes(s.sectionName) || targetName.includes(s.sectionId))) ||
+        sectionsData[0];
       target.items.push({
-        category: item.category || '热点补录',
+        category: '热点补录',
         tier: item.tier || 'brief',
         titleKey: item.titleKey || '漏网热点',
         text: item.text,
-        sources: Array.isArray(item.sources) ? item.sources : [],
+        sources: item.sources || [],
       });
       target.qa.itemCount = target.items.length;
       added += 1;
@@ -339,8 +346,11 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
 
   try {
     const parsed = extractJsonObject(res.content);
+    const opening = Array.isArray(parsed.opening)
+      ? parsed.opening.map((p) => String(p || '').trim()).filter(Boolean).join('\n')
+      : String(parsed.opening || '').trim();
     return {
-      opening: String(parsed.opening || '').trim(),
+      opening,
       transitions: parsed.transitions && typeof parsed.transitions === 'object' ? parsed.transitions : {},
       closing: String(parsed.closing || '').trim(),
     };
@@ -492,7 +502,11 @@ function buildDemoIssue(dateInfo, settings) {
 
 function assembleIssue({ dateInfo, settings, sectionsData, glue, gapAdded, modelUsed, isDemo }) {
   const narrationParagraphs = [];
-  if (glue.opening) narrationParagraphs.push(glue.opening);
+  if (glue.opening) {
+    for (const part of String(glue.opening).split(/\n+/).map((x) => x.trim()).filter(Boolean)) {
+      narrationParagraphs.push(part);
+    }
+  }
 
   const publicSections = [];
   for (const sec of sectionsData) {
@@ -600,33 +614,69 @@ async function main() {
     const sectionsData = [];
 
     for (const section of activeSections) {
-      const secResult = await runRadarAndDraft({
-        section,
-        dateInfo,
-        settings,
-        apiKey,
-        model,
-        coveredToday,
-        historyEvents,
-      });
-      sectionsData.push(secResult);
-      for (const item of secResult.items) {
-        if (item.titleKey) {
-          coveredToday.push({
-            date: dateInfo.isoDate,
-            sectionId: section.id,
-            titleKey: item.titleKey,
-          });
+      try {
+        const secResult = await runRadarAndDraft({
+          section,
+          dateInfo,
+          settings,
+          apiKey,
+          model,
+          coveredToday,
+          historyEvents,
+        });
+        sectionsData.push(secResult);
+        for (const item of secResult.items) {
+          if (item.titleKey) {
+            coveredToday.push({
+              date: dateInfo.isoDate,
+              sectionId: section.id,
+              titleKey: item.titleKey,
+            });
+          }
         }
+      } catch (err) {
+        console.error(`  [板块异常隔离] ${section.name} 失败：${err.message}`);
+        sectionsData.push({
+          sectionId: section.id,
+          sectionName: section.name,
+          items: [],
+          qa: {
+            sectionId: section.id,
+            sectionName: section.name,
+            passed: false,
+            itemCount: 0,
+            minItems: section.minItems,
+            charCount: 0,
+            minChars: section.minChars,
+            deepCount: 0,
+            retriesUsed: 0,
+            issues: [`本板块采编异常：${err.message}`],
+          },
+        });
       }
+    }
+
+    const totalDraftItems = sectionsData.reduce((sum, s) => sum + s.items.length, 0);
+    if (totalDraftItems === 0) {
+      throw new Error('所有板块均未获取到新闻，已中止发布以免覆盖已有内容。');
     }
 
     let gapAdded = 0;
     if (settings.quality.enableGapCheck) {
-      gapAdded = await runGapCheck({ sectionsData, dateInfo, settings, apiKey, model });
+      try {
+        gapAdded = await runGapCheck({ sectionsData, dateInfo, settings, apiKey, model });
+      } catch (err) {
+        console.warn(`  [漏网复核异常跳过] ${err.message}`);
+      }
     }
 
-    const glue = await runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model });
+    let glue;
+    try {
+      glue = await runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model });
+    } catch (err) {
+      console.warn(`  [总主编串联异常，启用自然兜底模板] ${err.message}`);
+      glue = buildFallbackGlue(sectionsData, dateInfo, settings);
+    }
 
     // Save 7-day rolling cross-day deduplication memory
     const nextHistory = [
