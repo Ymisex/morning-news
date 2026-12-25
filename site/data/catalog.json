@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-25T18:46:41.505Z",
+  "updatedAt": "2026-12-25T19:41:05.693Z",
   "timezone": "America/Los_Angeles",
-  "siteBaseUrl": "https://ymisex.github.io/morning-news",
+  "siteBaseUrl": "https://news.fumi.qzz.io",
   "showName": "朝闻晨报",
   "books": [
     {
@@ -11,8 +11,8 @@
       "intro": "每天旧金山时间早上八点前自动更新的全球与中文定制新闻播报稿。按「开场钩子、重点深讲、快讯速览、自然串场、温暖结语」编排，纯文字零广告，专为「阅读」搭配微软晓晓朗读优化。周六加播全球前沿科学突破周报，周日加播中日韩美二次元产业周报。",
       "latestChapterTitle": "2026年12月25日 朝闻晨报",
       "wordCount": "1.61万字",
-      "bookUrl": "https://ymisex.github.io/morning-news/data/catalog.json",
-      "tocUrl": "https://ymisex.github.io/morning-news/data/catalog.json"
+      "bookUrl": "https://news.fumi.qzz.io/data/catalog.json",
+      "tocUrl": "https://news.fumi.qzz.io/data/catalog.json"
     }
   ],
   "chapters": [
@@ -20,8 +20,8 @@
       "date": "2026-12-25",
       "weekdayZh": "星期五",
       "title": "2026年12月25日 朝闻晨报",
-      "url": "https://ymisex.github.io/morning-news/data/issues/2026-12-25.json",
-      "htmlUrl": "https://ymisex.github.io/morning-news/chapters/2026-12-25.html",
+      "url": "https://news.fumi.qzz.io/data/issues/2026-12-25.json",
+      "htmlUrl": "https://news.fumi.qzz.io/chapters/2026-12-25.html",
       "isDemo": false,
       "totalItems": 101,
       "totalChars": 16104,
