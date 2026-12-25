@@ -99,8 +99,11 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
     fallbackModel: settings.openrouter.fallbackModel,
     messages: radarMessages,
     enableWebSearch: settings.openrouter.enableWebSearch,
+    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
+    webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
+    reasoningEffort: settings.openrouter.reasoningEffort,
     temperature: 0.25,
-    maxTokens: 4200,
+    maxTokens: 8000,
   });
 
   let candidates = [];
@@ -151,6 +154,9 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
     fallbackModel: settings.openrouter.fallbackModel,
     messages: draftMessages,
     enableWebSearch: settings.openrouter.enableWebSearch,
+    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
+    webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
+    reasoningEffort: settings.openrouter.reasoningEffort,
     temperature: settings.openrouter.temperature,
     maxTokens: settings.openrouter.maxTokensPerCall,
   });
@@ -180,8 +186,11 @@ async function runRadarAndDraft({ section, dateInfo, settings, apiKey, model, co
         { role: 'user', content: buildSupplementPrompt(section, evaluation, existingKeys) },
       ],
       enableWebSearch: settings.openrouter.enableWebSearch,
+      webSearchMaxResults: settings.openrouter.webSearchMaxResults,
+      webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
+      reasoningEffort: settings.openrouter.reasoningEffort,
       temperature: 0.3,
-      maxTokens: 4500,
+      maxTokens: 9000,
     });
 
     try {
@@ -224,8 +233,11 @@ async function runGapCheck({ sectionsData, dateInfo, settings, apiKey, model }) 
     model,
     fallbackModel: settings.openrouter.fallbackModel,
     enableWebSearch: settings.openrouter.enableWebSearch,
+    webSearchMaxResults: settings.openrouter.webSearchMaxResults,
+    webSearchMaxTotalResults: settings.openrouter.webSearchMaxTotalResults,
+    reasoningEffort: settings.openrouter.reasoningEffort,
     temperature: 0.25,
-    maxTokens: 3200,
+    maxTokens: 7000,
     messages: [
       {
         role: 'system',
@@ -290,8 +302,9 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
     model: editorModel,
     fallbackModel: settings.openrouter.fallbackModel,
     enableWebSearch: false,
+    reasoningEffort: settings.openrouter.reasoningEffort,
     temperature: 0.55,
-    maxTokens: 1600,
+    maxTokens: 4000,
     messages: [
       {
         role: 'system',

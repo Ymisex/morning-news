@@ -29,8 +29,12 @@ export async function callOpenRouter({
   fallbackModel = '',
   messages,
   enableWebSearch = false,
+  webSearchMode = 'server-tool', // 'server-tool' | 'plugin'
+  webSearchMaxResults = 5,
+  webSearchMaxTotalResults = 15,
+  reasoningEffort = 'low',
   temperature = 0.35,
-  maxTokens = 6000,
+  maxTokens = 12000,
   retries = 2,
 }) {
   if (!apiKey) {
@@ -48,8 +52,25 @@ export async function callOpenRouter({
     max_tokens: maxTokens,
   };
 
+  if (reasoningEffort) {
+    body.reasoning = { effort: reasoningEffort };
+  }
+
   if (enableWebSearch) {
-    body.tools = [{ type: 'openrouter:web_search' }];
+    if (webSearchMode === 'plugin') {
+      body.plugins = [{ id: 'web', max_results: webSearchMaxResults }];
+    } else {
+      body.tools = [
+        {
+          type: 'openrouter:web_search',
+          parameters: {
+            engine: 'auto',
+            max_results: webSearchMaxResults,
+            max_total_results: webSearchMaxTotalResults,
+          },
+        },
+      ];
+    }
   }
 
   let lastError = null;
@@ -81,6 +102,14 @@ export async function callOpenRouter({
         }
         const err = new Error(`OpenRouter HTTP ${res.status}：${detail}`);
         err.status = res.status;
+
+        // If a provider rejects optional `reasoning` field, strip it and retry once immediately
+        if (res.status === 400 && body.reasoning && /reasoning/i.test(detail)) {
+          console.warn(`[参数兼容] 模型 ${model} 不支持 reasoning 参数，移除后重试...`);
+          delete body.reasoning;
+          continue;
+        }
+
         if (retryable && attempt < retries) {
           console.warn(`[OpenRouter 临时错误，准备第 ${attempt + 2} 次尝试] ${err.message}`);
           await sleep(2500 * (attempt + 1));
@@ -91,20 +120,37 @@ export async function callOpenRouter({
       }
 
       const data = JSON.parse(text);
-      const content = data?.choices?.[0]?.message?.content;
-      if (!content) {
-        throw new Error('OpenRouter 返回成功，但内容为空。');
+      const choice = data?.choices?.[0] || {};
+      const message = choice.message || {};
+      const rawContent = message.content;
+      const contentStr = Array.isArray(rawContent)
+        ? rawContent.map((part) => (typeof part === 'string' ? part : part.text || '')).join('\n').trim()
+        : String(rawContent || '').trim();
+
+      if (!contentStr) {
+        const diag = {
+          model: data.model || model,
+          webSearchMode,
+          finishReason: choice.finish_reason ?? null,
+          hasToolCalls: Boolean(message.tool_calls?.length),
+          hasReasoning: Boolean(message.reasoning || message.reasoning_content),
+          completionTokens: data.usage?.completion_tokens ?? 0,
+          reasoningTokens: data.usage?.completion_tokens_details?.reasoning_tokens ?? 0,
+        };
+        const err = new Error(`OpenRouter 返回成功，但内容为空（诊断：${JSON.stringify(diag)}）。`);
+        err.isEmptyContent = true;
+        err.diag = diag;
+        throw err;
       }
+
       return {
-        content: Array.isArray(content)
-          ? content.map((part) => (typeof part === 'string' ? part : part.text || '')).join('\n')
-          : String(content),
+        content: contentStr,
         usage: data.usage || null,
         model: data.model || model,
       };
     } catch (err) {
       lastError = err;
-      // If model was retired (404) and a non-Chinese fallback model is provided, switch automatically
+      // If model was retired (404), switch to fallback immediately
       if (err?.status === 404 && fallbackModel && fallbackModel !== model) {
         console.warn(`[模型不可用，自动切换备选模型 ${fallbackModel}] ${err.message}`);
         return callOpenRouter({
@@ -114,9 +160,51 @@ export async function callOpenRouter({
           fallbackModel: '',
           messages,
           enableWebSearch,
+          webSearchMode,
+          webSearchMaxResults,
+          webSearchMaxTotalResults,
+          reasoningEffort,
           temperature,
           maxTokens,
           retries,
+        });
+      }
+      // If server-tool web search returned empty content on this model, automatically retry via web plugin mode
+      if (err?.isEmptyContent && enableWebSearch && webSearchMode === 'server-tool') {
+        console.warn(`[联网工具空响应，自动切换 web 插件兼容模式] ${err.message}`);
+        return callOpenRouter({
+          apiKey,
+          baseUrl,
+          model,
+          fallbackModel,
+          messages,
+          enableWebSearch: true,
+          webSearchMode: 'plugin',
+          webSearchMaxResults,
+          webSearchMaxTotalResults,
+          reasoningEffort,
+          temperature,
+          maxTokens,
+          retries: 1,
+        });
+      }
+      // If plugin mode also returned empty content and fallback model exists, try fallback model
+      if (err?.isEmptyContent && fallbackModel && fallbackModel !== model) {
+        console.warn(`[当前模型仍为空响应，自动切换备选欧美模型 ${fallbackModel}] ${err.message}`);
+        return callOpenRouter({
+          apiKey,
+          baseUrl,
+          model: fallbackModel,
+          fallbackModel: '',
+          messages,
+          enableWebSearch,
+          webSearchMode: 'plugin',
+          webSearchMaxResults,
+          webSearchMaxTotalResults,
+          reasoningEffort: '',
+          temperature,
+          maxTokens,
+          retries: 1,
         });
       }
       // Do not waste retries on deterministic client errors like 400/401/403/404

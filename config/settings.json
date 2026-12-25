@@ -10,8 +10,11 @@
     "fallbackModel": "google/gemini-2.5-flash-lite",
     "editorModel": "anthropic/claude-haiku-5.5",
     "enableWebSearch": true,
+    "webSearchMaxResults": 5,
+    "webSearchMaxTotalResults": 15,
+    "reasoningEffort": "low",
     "temperature": 0.35,
-    "maxTokensPerCall": 6000
+    "maxTokensPerCall": 12000
   },
   "quality": {
     "maxRetriesPerSection": 2,
