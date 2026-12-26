@@ -2,8 +2,11 @@ name: 每日自动采编并发布朝闻晨报
 
 on:
   schedule:
-    # UTC 13:30 = 旧金山夏令时 06:30 / 冬令时 05:30（全年稳稳赶在旧金山 08:00 前出稿）
-    - cron: '30 13 * * *'
+    # 双保险冷门时间点（避开 :00/:30 全球高峰丢调度）：
+    # 第 1 次 UTC 13:17 = 旧金山冬令时 05:17 / 夏令时 06:17
+    # 第 2 次 UTC 14:23 = 旧金山冬令时 06:23 / 夏令时 07:23（若第 1 次已出稿则自动秒退，零多余花费）
+    - cron: '17 13 * * *'
+    - cron: '23 14 * * *'
   # 允许你在 GitHub 网页上随时点「Run workflow」手动试跑或免费刷新书源网址
   workflow_dispatch:
     inputs:
@@ -52,6 +55,7 @@ jobs:
           OPENROUTER_EDITOR_MODEL: ${{ vars.OPENROUTER_EDITOR_MODEL }}
           FORCE_WEEKDAY: ${{ github.event.inputs.force_weekday }}
           REBUILD_SITE_ONLY: ${{ github.event.inputs.rebuild_site_only }}
+          SKIP_IF_ALREADY_GENERATED: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
         run: |
           if [ "$REBUILD_SITE_ONLY" = "true" ]; then
             echo "仅刷新目录与阅读书源网址（零费用）..."

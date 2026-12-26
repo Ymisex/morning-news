@@ -155,11 +155,15 @@
       .join('');
 
     const san = qa.sanitizer || {};
+    const dedupeLine =
+      qa.sourceFilteredDuplicates !== undefined || qa.draftRemovedDuplicates !== undefined
+        ? `<br>隔日与跨板块去重：源头过滤旧闻 <strong>${qa.sourceFilteredDuplicates ?? 0}</strong> 条 · 出稿剔除重复 <strong>${qa.draftRemovedDuplicates ?? 0}</strong> 条。`
+        : '';
     qaNoteEl.innerHTML = `
       晓晓格式质检：已自动清洗 <strong>${san.fixes ?? 0}</strong> 处符号/数字/英文；
       残留空行 <strong>${san.blankLineCount ?? 0}</strong> 处；
       残留连续英文字母 <strong>${san.residualAsciiLetters ?? 0}</strong> 处；
-      残留数字 <strong>${san.residualDigits ?? 0}</strong> 处。
+      残留数字 <strong>${san.residualDigits ?? 0}</strong> 处。${dedupeLine}
     `;
   }
 

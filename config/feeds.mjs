@@ -34,7 +34,7 @@ export const SECTION_FEEDS = {
     ],
   },
   'asia-pacific': {
-    windowHours: 72,
+    windowHours: 48,
     maxPerFeed: 10,
     maxTotal: 65,
     alwaysWebSearch: false,

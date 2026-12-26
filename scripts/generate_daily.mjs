@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { SECTION_FEEDS } from '../config/feeds.mjs';
 import { getSectionsForWeekday, pickDailySerendipityDomains } from '../config/sections.mjs';
 import { rebuildSiteArtifacts } from './build_site.mjs';
+import { deduplicateDraftItems, filterSourcePoolByHistory } from './utils/dedupe.mjs';
 import { formatSearchDigest, runFreeWebQueries } from './utils/freeSearch.mjs';
 import { searchWithGeminiGrounding } from './utils/geminiSearch.mjs';
 import {
@@ -28,21 +29,65 @@ const SETTINGS_PATH = path.join(ROOT_DIR, 'config', 'settings.json');
 
 const IS_DEMO = process.argv.includes('--demo');
 
-async function loadHistory(cutoffIso) {
+async function loadHistory(cutoffIso, todayIso) {
+  const byKey = new Map();
+  const pushEvent = (e) => {
+    const titleKey = String(e?.titleKey || '').trim();
+    const date = String(e?.date || '').trim();
+    if (!titleKey || !date || date < cutoffIso || date === todayIso) return;
+    const dedupeKey = `${date}::${titleKey}`;
+    if (!byKey.has(dedupeKey)) {
+      byKey.set(dedupeKey, {
+        date,
+        sectionId: e.sectionId || '',
+        titleKey,
+        snippet: String(e.snippet || '').slice(0, 80),
+      });
+    }
+  };
+
   try {
     const raw = await fs.readFile(HISTORY_PATH, 'utf8');
     const parsed = JSON.parse(raw);
-    return (Array.isArray(parsed.events) ? parsed.events : []).filter((e) => e.date >= cutoffIso);
+    for (const e of Array.isArray(parsed.events) ? parsed.events : []) {
+      pushEvent(e);
+    }
   } catch {
-    return [];
+    // Missing history file is fine; fallback to scanning issue JSONs below
   }
+
+  // Always backfill from actual recent issue JSON files so nothing from yesterday can ever slip through
+  try {
+    const files = (await fs.readdir(ISSUES_DIR)).filter((f) => f.endsWith('.json')).sort().reverse();
+    for (const file of files) {
+      const dateStr = file.replace(/\.json$/, '');
+      if (dateStr < cutoffIso || dateStr === todayIso) continue;
+      const issue = JSON.parse(await fs.readFile(path.join(ISSUES_DIR, file), 'utf8'));
+      if (issue?.isDemo) continue;
+      for (const sec of issue.sections || []) {
+        for (const item of sec.items || []) {
+          pushEvent({
+            date: issue.date || dateStr,
+            sectionId: sec.id || '',
+            titleKey: item.titleKey || '',
+            snippet: item.text || '',
+          });
+        }
+      }
+    }
+  } catch {
+    // ignore scan errors
+  }
+
+  // Sort newest first so yesterday's events always appear at the top of the prompt
+  return [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 async function saveHistory(events) {
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(
     HISTORY_PATH,
-    JSON.stringify({ updatedAt: new Date().toISOString(), events: events.slice(-600) }, null, 2),
+    JSON.stringify({ updatedAt: new Date().toISOString(), events: events.slice(-800) }, null, 2),
     'utf8'
   );
 }
@@ -127,8 +172,9 @@ async function runRadarAndDraft({
   coveredToday,
   historyEvents,
 }) {
+  // Include 100% of recent days (newest first, up to 260 items) so yesterday's headlines are never truncated
   const historyBlock = historyEvents.length
-    ? historyEvents.slice(-80).map((e) => `- ${e.titleKey}`).join('\n')
+    ? historyEvents.slice(0, 260).map((e) => `- [${e.date}] ${e.titleKey}`).join('\n')
     : '（暂无近期历史记录）';
   const todayBlock = coveredToday.length
     ? coveredToday.map((e) => `- ${e.titleKey}`).join('\n')
@@ -144,15 +190,19 @@ async function runRadarAndDraft({
     console.log(`  [今日破茧三领域] ${dailyDomains.map((d) => d.zh).join(' ｜ ')}`);
   }
 
-  // Step A-1: Fetch verified free RSS feeds first ($0 cost!)
+  let sourceFilteredDuplicates = 0;
+
+  // Step A-1: Fetch verified free RSS feeds first ($0 cost!), then strip prior-day duplicates
   const feedConfig = SECTION_FEEDS[section.id];
   let rssItems = [];
   if (feedConfig) {
     console.log(`  [免费RSS抓取] ${section.name}...`);
     const rssResult = await fetchSectionRss(feedConfig);
-    rssItems = rssResult.items;
+    const filteredRss = filterSourcePoolByHistory(rssResult.items, historyEvents, { threshold: 0.52 });
+    rssItems = filteredRss.kept;
+    sourceFilteredDuplicates += filteredRss.droppedCount;
     console.log(
-      `    抓回 ${rssItems.length} 条一手头条（成功 ${rssResult.okFeeds}/${feedConfig.feeds.length} 源${rssResult.failedFeeds.length ? `，失败：${rssResult.failedFeeds.join('、')}` : ''}）`
+      `    抓回 ${rssResult.items.length} 条一手头条 → 预过滤旧闻 ${filteredRss.droppedCount} 条 → 剩 ${rssItems.length} 条新稿（成功 ${rssResult.okFeeds}/${feedConfig.feeds.length} 源${rssResult.failedFeeds.length ? `，失败：${rssResult.failedFeeds.join('、')}` : ''}）`
     );
   }
 
@@ -176,10 +226,14 @@ async function runRadarAndDraft({
       days: searchDays,
       maxPerQuery: isSerendipity ? 4 : 5,
     });
-    freeSearchItems = freeRes.items;
+    const filteredFree = filterSourcePoolByHistory(freeRes.items, historyEvents, { threshold: 0.52 });
+    freeSearchItems = filteredFree.kept;
+    sourceFilteredDuplicates += filteredFree.droppedCount;
     freeSearchProviders = freeRes.usedProviders;
-    if (freeSearchItems.length > 0) {
-      console.log(`  [免费AI搜索] ${section.name} 抓回 ${freeSearchItems.length} 条鲜活报道（通道：${freeSearchProviders.join('+')}，$0）`);
+    if (freeRes.items.length > 0) {
+      console.log(
+        `  [免费AI搜索] ${section.name} 抓回 ${freeRes.items.length} 条 → 预过滤旧闻 ${filteredFree.droppedCount} 条 → 剩 ${freeSearchItems.length} 条（通道：${freeSearchProviders.join('+')}，$0）`
+      );
     }
   }
 
@@ -293,7 +347,16 @@ async function runRadarAndDraft({
     maxTokens: settings.openrouter.maxTokensPerCall,
   });
 
-  let items = parseDraftItems(draftRes.content);
+  // Hard post-draft deduplication against today's earlier sections and prior 7 days
+  let draftRemovedDuplicates = 0;
+  const firstPassDedupe = deduplicateDraftItems(parseDraftItems(draftRes.content), coveredToday, historyEvents);
+  let items = firstPassDedupe.kept;
+  draftRemovedDuplicates += firstPassDedupe.removed.length;
+  if (firstPassDedupe.removed.length > 0) {
+    console.log(
+      `  [硬去重剔除] ${section.name} 移除了 ${firstPassDedupe.removed.length} 条重复内容：${firstPassDedupe.removed.slice(0, 3).map((r) => `${r.titleKey}(${r.reason})`).join('；')}`
+    );
+  }
   if (isSerendipity && items.length > 3) {
     items = items.slice(0, 3);
   }
@@ -308,6 +371,7 @@ async function runRadarAndDraft({
     const existingKeys = [
       ...coveredToday.map((e) => e.titleKey),
       ...items.map((e) => e.titleKey),
+      ...historyEvents.slice(0, 120).map((e) => e.titleKey),
     ].filter(Boolean);
 
     const canReuseLocalContext =
@@ -344,15 +408,10 @@ async function runRadarAndDraft({
             maxTokens: 8000,
           });
 
-      const extra = parseDraftItems(fixRes.content);
-      const seenKeys = new Set(items.map((x) => String(x.titleKey || '').trim()));
-      for (const candidate of extra) {
-        const key = String(candidate.titleKey || '').trim();
-        if (candidate.text && (!key || !seenKeys.has(key))) {
-          items.push(candidate);
-          if (key) seenKeys.add(key);
-        }
-      }
+      const extraRaw = parseDraftItems(fixRes.content);
+      const extraDedupe = deduplicateDraftItems(extraRaw, [...coveredToday, ...items], historyEvents);
+      draftRemovedDuplicates += extraDedupe.removed.length;
+      items.push(...extraDedupe.kept);
       if (isSerendipity && items.length > 3) {
         items = items.slice(0, 3);
       }
@@ -364,7 +423,7 @@ async function runRadarAndDraft({
   }
 
   console.log(
-    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | RSS:${rssItems.length} 免费搜:${freeSearchItems.length} 付费搜:${needPaidFallbackSearch ? '是' : '否'} | 补写 ${retriesUsed} 次`
+    `  [验收结果] ${section.name}：${evaluation.passed ? '达标' : '警告未完全达标'} | ${evaluation.itemCount} 条 | ${evaluation.charCount} 字 | RSS:${rssItems.length} 免费搜:${freeSearchItems.length} 预滤旧闻:${sourceFilteredDuplicates} 去重剔除:${draftRemovedDuplicates} | 补写 ${retriesUsed} 次`
   );
 
   return {
@@ -380,6 +439,8 @@ async function runRadarAndDraft({
       freeSearchProviders,
       usedWebSearch,
       usedPaidSearch: needPaidFallbackSearch,
+      sourceFilteredDuplicates,
+      draftRemovedDuplicates,
     },
   };
 }
@@ -393,16 +454,18 @@ async function runGapCheck({
   geminiApiKey,
   tavilyApiKey,
   exaApiKey,
+  coveredToday,
+  historyEvents,
 }) {
   const allTitles = sectionsData.flatMap((s) => s.items.map((i) => `[${s.sectionName}] ${i.titleKey}`));
-  console.log('  [漏网热点复核官] 正在复查是否有遗漏重磅头条或中国民生热点...');
+  console.log('  [漏网热点复核官] 正在复查是否有遗漏重磅头条或中国大陆民生热点...');
 
   let freeGapItems = [];
   if (tavilyApiKey || exaApiKey) {
     const gFree = await runFreeWebQueries({
       queries: [
         'major breaking world news tech headlines past 24 hours',
-        '中国 国内 民生 社会热点 突发 维权 事故 过去24小时',
+        '中国大陆 民生 社会热点 突发 维权 事故 过去24小时',
       ],
       tavilyApiKey,
       exaApiKey,
@@ -410,9 +473,9 @@ async function runGapCheck({
       days: 1,
       maxPerQuery: 5,
     });
-    freeGapItems = gFree.items;
-    if (freeGapItems.length > 0) {
-      console.log(`    [漏网复核免费搜] 已通过 ${gFree.usedProviders.join('+')} 抓回 ${freeGapItems.length} 条头条核对（$0）。`);
+    freeGapItems = filterSourcePoolByHistory(gFree.items, [...coveredToday, ...historyEvents], { threshold: 0.5 }).kept;
+    if (gFree.items.length > 0) {
+      console.log(`    [漏网复核免费搜] 抓回 ${gFree.items.length} 条 → 去重后剩 ${freeGapItems.length} 条新候选（$0）。`);
     }
   }
 
@@ -476,17 +539,29 @@ async function runGapCheck({
       const parsedOne = parseDraftItems(`<<<ITEM>>>\n${block}`);
       if (!parsedOne.length) continue;
       const item = parsedOne[0];
+      const check = deduplicateDraftItems([item], coveredToday, historyEvents);
+      if (check.kept.length === 0) {
+        console.log(`    [漏网去重跳过] ${item.titleKey}（${check.removed[0]?.reason || '重复'}）`);
+        continue;
+      }
       const target =
         sectionsData.find((s) => targetName && (targetName.includes(s.sectionName) || targetName.includes(s.sectionId))) ||
         sectionsData[0];
-      target.items.push({
+      const entry = {
         category: '热点补录',
         tier: item.tier || 'brief',
         titleKey: item.titleKey || '漏网热点',
         text: item.text,
         sources: item.sources || [],
-      });
+      };
+      target.items.push(entry);
       target.qa.itemCount = target.items.length;
+      coveredToday.push({
+        date: dateInfo.isoDate,
+        sectionId: target.sectionId,
+        titleKey: entry.titleKey,
+        snippet: String(entry.text || '').slice(0, 80),
+      });
       added += 1;
     }
     console.log(`  [漏网热点复核完成] 补录 ${added} 条重要遗漏热点。`);
@@ -814,6 +889,8 @@ function assembleIssue({ dateInfo, settings, sectionsData, glue, gapAdded, model
       totalChars,
       estimatedMinutes,
       gapCheckAdded: gapAdded,
+      sourceFilteredDuplicates: sectionsData.reduce((sum, s) => sum + (s.qa.sourceFilteredDuplicates || 0), 0),
+      draftRemovedDuplicates: sectionsData.reduce((sum, s) => sum + (s.qa.draftRemovedDuplicates || 0), 0),
       totalRetries: sectionsData.reduce((sum, s) => sum + (s.qa.retriesUsed || 0), 0),
       sanitizer: sanitized.stats,
       sectionResults: sectionsData.map((s) => ({
@@ -844,6 +921,22 @@ async function main() {
 
   await fs.mkdir(ISSUES_DIR, { recursive: true });
 
+  // Double-cron guard: if triggered by GitHub schedule and today's real issue already exists, exit cleanly at $0 cost
+  const todayIssuePath = path.join(ISSUES_DIR, `${dateInfo.isoDate}.json`);
+  if (!IS_DEMO && process.env.SKIP_IF_ALREADY_GENERATED === 'true') {
+    try {
+      const existing = JSON.parse(await fs.readFile(todayIssuePath, 'utf8'));
+      if (existing && !existing.isDemo && (existing.qa?.totalItems || 0) > 0) {
+        console.log(
+          `[双保险防重] 今日（${dateInfo.isoDate}）已生成真实新闻（共 ${existing.qa.totalItems} 条），本次备份触发自动跳过，零多余花费。`
+        );
+        return;
+      }
+    } catch {
+      // Today's issue does not exist yet — proceed normally
+    }
+  }
+
   let result;
   if (IS_DEMO) {
     console.log('模式：生成零成本演示样刊（--demo）');
@@ -870,7 +963,8 @@ async function main() {
     );
 
     const historyCutoff = subtractDaysIso(dateInfo.isoDate, Number(settings.quality.historyDays || 7));
-    const historyEvents = await loadHistory(historyCutoff);
+    const historyEvents = await loadHistory(historyCutoff, dateInfo.isoDate);
+    console.log(`已加载过去 ${settings.quality.historyDays || 7} 天去重历史：共 ${historyEvents.length} 条已播事件（已自动核对近期成稿文件）`);
     const coveredToday = [];
     const sectionsData = [];
 
@@ -895,6 +989,7 @@ async function main() {
               date: dateInfo.isoDate,
               sectionId: section.id,
               titleKey: item.titleKey,
+              snippet: String(item.text || '').slice(0, 80),
             });
           }
         }
@@ -937,6 +1032,8 @@ async function main() {
           geminiApiKey,
           tavilyApiKey,
           exaApiKey,
+          coveredToday,
+          historyEvents,
         });
       } catch (err) {
         console.warn(`  [漏网复核异常跳过] ${err.message}`);
