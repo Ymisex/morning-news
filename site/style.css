@@ -64,6 +64,22 @@ body {
   flex-wrap: wrap;
 }
 
+.masthead-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.masthead-cover {
+  width: 66px;
+  height: 93px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
 .kicker {
   font-size: 12px;
   font-weight: 600;
