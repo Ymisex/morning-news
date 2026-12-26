@@ -17,6 +17,7 @@
       "author": "$.author",
       "kind": "$.kind",
       "intro": "$.intro",
+      "coverUrl": "$.coverUrl",
       "lastChapter": "$.latestChapterTitle",
       "wordCount": "$.wordCount",
       "bookUrl": "$.bookUrl"
@@ -27,6 +28,7 @@
       "author": "$.author",
       "kind": "$.kind",
       "intro": "$.intro",
+      "coverUrl": "$.coverUrl",
       "lastChapter": "$.latestChapterTitle",
       "wordCount": "$.wordCount",
       "bookUrl": "$.bookUrl"
@@ -36,6 +38,7 @@
       "author": "$.books[0].author",
       "kind": "$.books[0].kind",
       "intro": "$.books[0].intro",
+      "coverUrl": "$.books[0].coverUrl",
       "lastChapter": "$.books[0].latestChapterTitle",
       "wordCount": "$.books[0].wordCount",
       "tocUrl": "$.books[0].tocUrl"
