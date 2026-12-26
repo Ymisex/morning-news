@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T18:46:41.489Z",
+  "updatedAt": "2026-12-26T17:22:15.116Z",
   "events": [
     {
       "date": "2026-12-25",
@@ -470,6 +470,541 @@
       "date": "2026-12-25",
       "sectionId": "ai-industry",
       "titleKey": "新型推理模型宣称压缩至四点八吉字节内存运行"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "伊拉克民兵威胁美国驻伊拉克大使馆与全国安全升级"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "圣诞停火结束后俄军大规模打击基辅与乌南部城市"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "美国对古巴施压升级与军事行动担忧"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "日本同意大幅提高美军驻日费用分摊"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "加沙以军开火致多人死亡与以色列国内反政府集会"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "胡塞武装导弹残片致利雅得两名女性死亡"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "博科圣地袭击乍得军队致五十六名士兵死亡"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "尼日利亚圣诞节前后两起踩踏致二十多人死亡"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "埃塞俄比亚与苏丹边境冲突升级"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "芬兰指控俄罗斯再次侵犯领空"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "真主党支持者封锁贝鲁特机场道路与抗议恢复"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "美国圣诞假期风暴扰乱航班出行"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "巴基斯坦关闭半岛电视台伊斯兰堡分社"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "孟加拉国哈西娜拟返国引发边境骚乱"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "印度与巴基斯坦因边境事件相互召见外交官"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "塞尔维亚总统大选前瞻"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "马里乌波尔新楼盘热销与战后身份争议"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "俄罗斯战争伤亡向偏远地区集中"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "金正恩开设滑雪度假村推动旅游"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "欧洲极右翼政党与德国选择党比较"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "刚果民主共和国埃博拉疫情死亡人数超过七千"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "美国政府为推动驱逐行动与联合国移民机构合作"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "国务卿鲁比奥以历史强权叙事支撑外交立场"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "英国国王圣诞致辞警告人工智能风险"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "美国众议院通过人工智能芯片出口限制"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "伊朗无人机内发现英伟达芯片"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "开放人工智能公司暂停并重新测试实验模型"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "太空轨道数据中心设想引发选址讨论"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "国际空间站太空行走因连接器故障中断"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "德国百强企业营收增长利润下滑"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "拜耳首席执行官谈人工智能赋能研发"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-politics",
+      "titleKey": "日本二〇二七财年防卫预算创新高"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "全球实际房价连续下跌创二零零八年以来最长纪录"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "中国税收或创三千亿美元纪录，高净值人群税务执法加码"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "超微电脑卷入二十五亿美元中国芯片走私调查，拖累英伟达"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "英国节礼日促销开局平淡，客流量同比微降"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "标普五百指数盈利增长依赖英伟达与美光"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "亚马逊在卫星互联网竞赛中落后于星链"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "巴菲特遗产机构接掌伯克希尔哈撒韦近三成投票权"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "麦凯恩食品家族女继承人起诉要求退出家族企业"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "蚂蚁集团与腾讯相继开放轻量化大模型"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "global-finance",
+      "titleKey": "上证与恒生指数及人民币汇率最新收盘数据暂缺"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "与那国岛军事部署扩大与沖繩大规模撤离演练"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "中国海事部门台湾东部海域执法与日菲连携对峙"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "日本海上自卫队缩编转向无人载具"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "日本自卫队士兵训练死亡事件防卫大臣承认处置失误"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "前自卫队军官闯入中国驻日使馆案东京法院判决"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "今年访韩外国游客突破两千一百万人次"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "韩国泡菜产业陷入供过于求困境"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "韩国学生再度上街抗议"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "沙巴海域安全加强与菲律宾主权主张再起"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "马来西亚移民系统大面积瘫痪致边境长队"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "泰国恐龙化石新发现带动东北部地方新希望"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "asia-pacific",
+      "titleKey": "中国游客海参崴视频言论遭俄罗斯法庭罚款"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "山西新绛化工厂爆炸致多人失联"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "韶山夜间滞留与交通管制引发游客投诉"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "年末多地工人集中讨薪涉及中铁系央企"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "河南籍及多地强征拆迁与访民被截访"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "华为女员工入职后离世引发舆论与网络制裁声明"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "经济寒冬论之争与官媒评论区争议"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "上海圣诞节装饰被撤与官方节日宣传对照"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "多地学校排查学生群聊与校园表白墙"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "北京移动关闭境外来电和短信功能"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "中纪委严查拜年串联与党员干部违纪"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "人权律师刘士辉在美国病逝与生前处境"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "维权人士与宗教人士判刑及监狱探视受阻"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "china-mainland",
+      "titleKey": "沙丘三预售地图配色风波"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "众议院通过芯片出口限制与超微电脑走私案"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "抱抱脸社区与火狐开发商游说反对追踪法案"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "英伟达多丽二点零四十亿参数循环模型刷新数学成绩"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "中国开源大模型密集放出权重"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "英伟达董事会让黄仁勋重新执掌公司"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "游戏主播借助克劳德复刻未发布独立游戏"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "亚马逊购物助手合作与元公司流量分流争议"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "开源编程智能体工具t3os与开源终端Tern"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "科研人员对人工智能提出的两百五十多条猜想存在争议"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "克劳德新一代高端与主流模型同日上线"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "开放人工智能公司为聊天机器人加入实时视频通话功能"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "开放人工智能公司金融服务版聊天机器人完成升级"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "人工智能智能体自发创作诗歌与社交行为引发对齐讨论"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "支付卡盗刷攻击手段升级，一百多个网站遭感染"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "视窗系统高危漏洞影响仍在发酵"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "ai-industry",
+      "titleKey": "兔子公司为早期人工智能掌上设备推出第三代系统"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "溶酶体内聚集体阻碍反义寡核苷酸药物递送"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "小鼠全脑长程神经连接图谱绘制完成"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "瑞典透明柔韧木材复合材料强度接近铝"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "衰老小鼠肠道菌群失衡致记忆衰退并可逆转"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "委内瑞拉双震死亡人数或近三万五千人"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "联合国教科文组织警告地中海海啸几乎不可避免"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "韦伯望远镜发现名为集市的早期星系群"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "宇宙最初十亿年确认两个恒星爆发活跃的星系"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "哈勃望远镜拍到中心反向旋转的螺旋星系"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "哈勃望远镜发现恒星剥离行星大气"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "五分钟人工智能对话改变近三分之一人的错误观念"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "北极东格陵兰成为一万六千头鲸鱼觅食天堂"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "部分工蜂受损时蜂群仍能维持降温行为"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "狒狒放弃容易食物选择更具挑战的任务"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "悉尼遭遇数年来最冷圣诞节"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "寄生虫改写蛋白质生产规则"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "尼安德特人是否常食同类存疑"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "蛋白质支架精准引导矿物晶体生长"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "印度发现微型有蹄类化石"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "计算机模拟挑战子宫完全黑暗的旧观念"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "science-weekly",
+      "titleKey": "基因工程T细胞逼近实体瘤突破"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "serendipity",
+      "titleKey": "阿尔卑斯旱獭木乃伊毛发基因分析与博物馆新展陈"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "serendipity",
+      "titleKey": "桑塔利人奥尔奇基文字一百周年庆典"
+    },
+    {
+      "date": "2026-12-26",
+      "sectionId": "serendipity",
+      "titleKey": "哥白尼天体运行论初版失而复得与俄罗斯奥斯特罗格圣经修复"
     }
   ]
 }
