@@ -16,13 +16,18 @@ function digitsToZh(str) {
     .join('');
 }
 
+/**
+ * Selective glossary aligned with real Simplified Chinese news conventions:
+ * - Only translates outlets, institutions, countries, and giants that Chinese
+ *   listeners genuinely refer to by their Chinese names.
+ * - Intentionally KEEPS terms normally said in English (OpenAI, Anthropic,
+ *   GitHub, Hugging Face, Python, Rust, AI, API, GPT, Claude, Gemini, GDP,
+ *   CPI, IPO, ETF, CEO, TechCrunch, The Verge, Steam, IGN, etc.) so listening
+ *   feels natural and immediately understandable.
+ */
 const ENGLISH_GLOSSARY = [
-  [/\bOpenAI\b/gi, '开放人工智能公司'],
-  [/\bAnthropic\b/gi, '安索匹克公司'],
-  [/\bDeepMind\b/gi, '深思人工智能实验室'],
   [/\bGoogle\b/gi, '谷歌'],
   [/\bMicrosoft\b/gi, '微软'],
-  [/\bMeta\b/gi, '元宇宙公司'],
   [/\bApple\b/gi, '苹果'],
   [/\bAmazon\b/gi, '亚马逊'],
   [/\bTesla\b/gi, '特斯拉'],
@@ -31,13 +36,8 @@ const ENGLISH_GLOSSARY = [
   [/\bIntel\b/gi, '英特尔'],
   [/\bTSMC\b/g, '台积电'],
   [/\bASML\b/g, '阿斯麦'],
-  [/\bHugging\s*Face\b/gi, '抱抱脸社区'],
-  [/\bGitHub\b/gi, '代码托管平台'],
-  [/\bTechCrunch\b/gi, '科技紧缩网'],
-  [/\bThe Verge\b/gi, '边缘科技网'],
-  [/\bMIT Technology Review\b/gi, '麻省理工科技评论'],
-  [/\bLatent Space\b/gi, '潜空间周刊'],
-  [/\bImport AI\b/gi, '导入人工智能通讯'],
+  [/\bNintendo\b/gi, '任天堂'],
+  [/\bSony\b/gi, '索尼'],
   [/\bReuters\b/gi, '路透社'],
   [/\bBloomberg\b/gi, '彭博社'],
   [/\bFinancial Times\b/gi, '金融时报'],
@@ -62,30 +62,8 @@ const ENGLISH_GLOSSARY = [
   [/\bEU\b/g, '欧盟'],
   [/\bUS\b/g, '美国'],
   [/\bUK\b/g, '英国'],
-  [/\bAI\b/g, '人工智能'],
-  [/\bAGI\b/g, '通用人工智能'],
-  [/\bLLM\b/g, '大语言模型'],
-  [/\bGPU\b/g, '图形处理器'],
-  [/\bCPU\b/g, '中央处理器'],
-  [/\bAPI\b/g, '应用程序接口'],
-  [/\bSDK\b/g, '软件开发工具包'],
-  [/\bGDP\b/g, '国内生产总值'],
-  [/\bCPI\b/g, '消费者价格指数'],
-  [/\bPPI\b/g, '生产者价格指数'],
-  [/\bPMI\b/g, '采购经理指数'],
-  [/\bIPO\b/g, '首次公开募股'],
-  [/\bETF\b/g, '交易型开放式指数基金'],
-  [/\bEV\b/g, '电动车'],
-  [/\bSteam\b/gi, '蒸汽平台'],
-  [/\bNintendo\b/gi, '任天堂'],
-  [/\bSony\b/gi, '索尼'],
-  [/\bIGN\b/g, '爱吉恩游戏网'],
-  [/\bNASA\b/g, '美国国家航空航天局'],
+  [/\bNASA\b/g, '美国宇航局'],
   [/\bESA\b/g, '欧洲航天局'],
-  [/\bCEO\b/g, '首席执行官'],
-  [/\bCFO\b/g, '首席财务官'],
-  [/\bCTO\b/g, '首席技术官'],
-  [/\bMIT\b/g, '麻省理工学院'],
   [/\bbps\b/gi, '个基点'],
   [/(\d+(?:\.\d+)?)\s*nm\b/gi, '$1纳米'],
   [/(\d+(?:\.\d+)?)\s*km\b/gi, '$1公里'],
@@ -93,8 +71,6 @@ const ENGLISH_GLOSSARY = [
   [/(\d+(?:\.\d+)?)\s*GWh\b/gi, '$1吉瓦时'],
   [/(\d+(?:\.\d+)?)\s*GW\b/gi, '$1吉瓦'],
   [/(\d+(?:\.\d+)?)\s*MW\b/gi, '$1兆瓦'],
-  [/(\d+(?:\.\d+)?)\s*GB\b/gi, '$1吉字节'],
-  [/(\d+(?:\.\d+)?)\s*TB\b/gi, '$1太字节'],
   [/(\d+(?:\.\d+)?)\s*billion\b/gi, '$1十亿'],
   [/(\d+(?:\.\d+)?)\s*million\b/gi, '$1百万'],
 ];
@@ -135,7 +111,7 @@ export function sanitizeParagraphForXiaoxiao(rawText) {
 
   track(text.replace(/\//g, '和'));
 
-  // Translate lingering English terms, abbreviations, and scientific units
+  // Selective translation of outlets / traditional institutions / scientific units
   for (const [regex, replacement] of ENGLISH_GLOSSARY) {
     track(text.replace(regex, replacement));
   }
@@ -181,8 +157,16 @@ export function sanitizeParagraphForXiaoxiao(rawText) {
   track(text.replace(/!/g, '！'));
   track(text.replace(/["'“”‘’]/g, ''));
 
-  // Collapse whitespace into a single paragraph plain text
-  track(text.replace(/[\r\n]+/g, ' ').replace(/\s+/g, '').trim());
+  // Collapse line breaks while keeping a single space between two consecutive English words
+  track(
+    text
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/([A-Za-z])\s+([A-Za-z])/g, '$1 $2')
+      .replace(/([\u4e00-\u9fff，。；：？！、])\s+/g, '$1')
+      .replace(/\s+([\u4e00-\u9fff，。；：？！、])/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  );
 
   // Clean doubled punctuation and dangling lead-in words
   track(text.replace(/，{2,}/g, '，').replace(/。{2,}/g, '。').replace(/，。/g, '。').replace(/。，/g, '。'));
@@ -212,7 +196,7 @@ export function joinForXiaoxiao(paragraphs) {
     }
   }
   const fullText = cleaned.join('\n');
-  const residualAsciiLetters = (fullText.match(/[A-Za-z]{2,}/g) || []).length;
+  const keptEnglishTerms = (fullText.match(/[A-Za-z]{2,}/g) || []).length;
   const residualDigits = (fullText.match(/\d+/g) || []).length;
   const blankLineCount = (fullText.match(/\n\s*\n/g) || []).length;
 
@@ -223,7 +207,7 @@ export function joinForXiaoxiao(paragraphs) {
       fixes: totalFixes,
       paragraphCount: cleaned.length,
       charCount: fullText.replace(/\n/g, '').length,
-      residualAsciiLetters,
+      residualAsciiLetters: keptEnglishTerms,
       residualDigits,
       blankLineCount,
     },
