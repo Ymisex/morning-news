@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T18:07:18.823Z",
+  "updatedAt": "2026-12-27T17:33:32.578Z",
   "timezone": "America/Los_Angeles",
   "siteBaseUrl": "https://news.fumi.qzz.io",
   "showName": "朝闻晨报",
@@ -10,8 +10,8 @@
       "kind": "每日新闻,AI简报,晓晓听书",
       "intro": "每天旧金山时间早上八点前自动更新的全球与中文定制新闻播报稿。按「开场钩子、重点深讲、快讯速览、自然串场、温暖结语」编排，纯文字零广告，专为「阅读」搭配微软晓晓朗读优化。周六加播全球前沿科学突破周报，周日加播中日韩美二次元产业周报。",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2026年12月26日 朝闻晨报 · 含科学周报",
-      "wordCount": "3.68万字",
+      "latestChapterTitle": "2026年12月27日 朝闻晨报 · 含华语深度与二次元周报",
+      "wordCount": "5.56万字",
       "bookUrl": "https://news.fumi.qzz.io/data/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/catalog.json"
     }
@@ -40,6 +40,18 @@
       "totalChars": 20685,
       "estimatedMinutes": 78,
       "allPassed": true
+    },
+    {
+      "date": "2026-12-27",
+      "weekdayZh": "星期日",
+      "title": "2026年12月27日 朝闻晨报 · 含华语深度与二次元周报",
+      "url": "https://news.fumi.qzz.io/data/issues/2026-12-27.json",
+      "htmlUrl": "https://news.fumi.qzz.io/chapters/2026-12-27.html",
+      "isDemo": false,
+      "totalItems": 107,
+      "totalChars": 18789,
+      "estimatedMinutes": 71,
+      "allPassed": false
     }
   ]
 }
