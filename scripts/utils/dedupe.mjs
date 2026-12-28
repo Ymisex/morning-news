@@ -1,5 +1,23 @@
-const STOP_CHARS = new Set(['的', '了', '在', '与', '和', '及', '或', '被', '将', '已', '为', '于', '对', '等', '把', '从', '向', '并', '而', '就', '再', '更', '称', '说', '表示', '报道', '消息', '最新', '今日', '昨天', '中国', '美国', '大陆', '政府', '事件', '相关']);
-const PROGRESS_WORDS = ['最新进展', '后续进展', '回应', '升级', '再发', '今日再次', '二审', '宣判', '通报', '突破', '签署', '撤销', '辞职', '爆发', 'update', 'latest', 'follow-up', 'new development', 'responds'];
+const STOP_CHARS = new Set(['的', '了', '在', '与', '和', '及', '或', '被', '将', '已', '为', '于', '对', '等', '把', '从', '向', '并', '而', '就', '再', '更', '称', '说', '表示', '报道', '消息', '最新', '今日', '昨天', '中国', '美国', '大陆', '政府', '事件', '相关', '官方', '人员', '当地', '目前', '尚未', '作出', '回应', '引发', '关注']);
+
+// Only truly explicit new-event progression phrases justify keeping a story that matched yesterday.
+// NEVER include generic words like "回应"/"通报"/"突破" because "尚未作出回应" appears in almost every article!
+const PROGRESS_WORDS = [
+  '最新进展',
+  '后续进展',
+  '今日再次',
+  '再度爆发',
+  '二审改判',
+  '一审宣判',
+  '正式宣判',
+  '刑满出狱',
+  '宣布辞职',
+  '撤销指控',
+  '达成停火',
+  '签署协议',
+  'new development',
+  'follow-up',
+];
 
 export function normalizeText(raw = '') {
   return String(raw || '')
@@ -63,35 +81,52 @@ function buildEntryIndex(entries) {
   return (entries || [])
     .map((e) => {
       const label = String(e.titleKey || e.title || '').trim();
-      const extra = String(e.snippet || '').trim();
+      const extra = String(e.fullText || e.text || e.snippet || '').trim();
       if (!label) return null;
       return {
         date: e.date || '',
         sectionId: e.sectionId || '',
         label,
-        tokens: extractTokens(`${label} ${extra.slice(0, 60)}`),
         titleTokens: extractTokens(label),
+        bodyTokens: extractTokens(`${label} ${extra.slice(0, 360)}`),
       };
     })
     .filter(Boolean);
 }
 
 /**
- * Checks whether a candidate matches any previously broadcast event.
+ * Checks whether a candidate matches any previously broadcast event,
+ * comparing both headline and full-paragraph token sets so split sub-stories
+ * extracted during retries (e.g. Beijing Daxing wages, Tan Binglin, Falun Gong
+ * sentencing, GFW ranking) are caught reliably.
  */
-export function findDuplicateMatch(candidateText, indexedEntries, threshold = 0.52) {
-  const candTokens = extractTokens(candidateText);
-  if (candTokens.size < 3) return null;
+export function findDuplicateMatch(candidateTitle, candidateBody, indexedEntries, { titleThreshold = 0.42, bodyThreshold = 0.22, minSharedBodyTokens = 8 } = {}) {
+  const titleTokens = extractTokens(candidateTitle);
+  const bodyTokens = extractTokens(`${candidateTitle} ${String(candidateBody || '').slice(0, 360)}`);
+  if (titleTokens.size < 2 && bodyTokens.size < 4) return null;
 
   let best = null;
   let bestScore = 0;
   for (const entry of indexedEntries) {
-    const s1 = similarityScore(candTokens, entry.titleTokens);
-    const s2 = similarityScore(candTokens, entry.tokens);
-    const score = Math.max(s1, s2 * 0.94);
-    if (score >= threshold && score > bestScore) {
-      bestScore = score;
-      best = { ...entry, score: Math.round(score * 100) / 100 };
+    const tScore = similarityScore(titleTokens, entry.titleTokens);
+    const bScore = similarityScore(bodyTokens, entry.bodyTokens);
+    const crossScore = similarityScore(titleTokens, entry.bodyTokens);
+
+    let sharedBody = 0;
+    for (const tok of bodyTokens) {
+      if (entry.bodyTokens.has(tok)) sharedBody += 1;
+    }
+
+    const hitTitle = tScore >= titleThreshold;
+    const hitBody = bScore >= bodyThreshold && sharedBody >= minSharedBodyTokens;
+    const hitCross = crossScore >= 0.4 && titleTokens.size >= 4 && sharedBody >= 5;
+
+    if (hitTitle || hitBody || hitCross) {
+      const score = Math.max(tScore, bScore, crossScore * 0.9);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { ...entry, score: Math.round(score * 100) / 100 };
+      }
     }
   }
   return best;
@@ -101,7 +136,7 @@ export function findDuplicateMatch(candidateText, indexedEntries, threshold = 0.
  * Filters raw RSS / free-search candidates against prior days' broadcast history
  * before they even reach the LLM prompt.
  */
-export function filterSourcePoolByHistory(rawItems, historyEvents, { threshold = 0.52 } = {}) {
+export function filterSourcePoolByHistory(rawItems, historyEvents, { threshold = 0.5 } = {}) {
   if (!Array.isArray(rawItems) || rawItems.length === 0 || !Array.isArray(historyEvents) || historyEvents.length === 0) {
     return { kept: rawItems || [], droppedCount: 0, droppedSamples: [] };
   }
@@ -112,8 +147,10 @@ export function filterSourcePoolByHistory(rawItems, historyEvents, { threshold =
 
   for (const item of rawItems) {
     const title = String(item.title || '');
-    const match = findDuplicateMatch(title, index, threshold);
-    // Drop clear repeats from prior days unless it explicitly signals fresh progression
+    const match = findDuplicateMatch(title, item.summary || '', index, {
+      titleThreshold: threshold,
+      bodyThreshold: 0.44,
+    });
     if (match && !hasProgressSignal(title)) {
       droppedSamples.push(`${title.slice(0, 28)} ≈ [${match.date}] ${match.label.slice(0, 20)} (${match.score})`);
       continue;
@@ -125,11 +162,15 @@ export function filterSourcePoolByHistory(rawItems, historyEvents, { threshold =
 }
 
 /**
- * Hard post-draft deduplication against both today's earlier sections and
- * prior days' broadcast history (keeping items only if genuinely new or
- * carrying explicit progression on major stories).
+ * Hard post-draft deduplication against both today's earlier sections/items
+ * (including within the same section across retries!) and prior days' history.
  */
-export function deduplicateDraftItems(items, coveredToday, historyEvents, { todayThreshold = 0.5, historyThreshold = 0.56 } = {}) {
+export function deduplicateDraftItems(
+  items,
+  coveredToday,
+  historyEvents,
+  { todayTitleThreshold = 0.36, todayBodyThreshold = 0.21, historyTitleThreshold = 0.48, historyBodyThreshold = 0.3 } = {}
+) {
   const todayIndex = buildEntryIndex(coveredToday);
   const historyIndex = buildEntryIndex(historyEvents);
   const kept = [];
@@ -137,29 +178,40 @@ export function deduplicateDraftItems(items, coveredToday, historyEvents, { toda
 
   for (const item of items || []) {
     const key = String(item.titleKey || '').trim() || String(item.text || '').slice(0, 32);
-    const fullCheck = `${key} ${String(item.text || '').slice(0, 80)}`;
+    const body = String(item.text || '').trim();
 
-    const dupToday = findDuplicateMatch(fullCheck, todayIndex, todayThreshold);
-    if (dupToday) {
-      removed.push({ reason: '当日跨板块重复', titleKey: key, matched: dupToday.label, score: dupToday.score });
+    if (body.length < 30) {
+      removed.push({ reason: '内容残缺过短', titleKey: key, matched: '', score: 0 });
       continue;
     }
 
-    const dupHistory = findDuplicateMatch(key, historyIndex, historyThreshold);
-    const hasNewUpdate = hasProgressSignal(item.text || '');
-    if (dupHistory && !hasNewUpdate) {
+    // Same-day check: STRICT, never exempted by progress words!
+    const dupToday = findDuplicateMatch(key, body, todayIndex, {
+      titleThreshold: todayTitleThreshold,
+      bodyThreshold: todayBodyThreshold,
+    });
+    if (dupToday) {
+      removed.push({ reason: '当日重复', titleKey: key, matched: dupToday.label, score: dupToday.score });
+      continue;
+    }
+
+    // Cross-day check: exempt ONLY when headline/text explicitly signals genuine new progression
+    const dupHistory = findDuplicateMatch(key, body, historyIndex, {
+      titleThreshold: historyTitleThreshold,
+      bodyThreshold: historyBodyThreshold,
+    });
+    if (dupHistory && !hasProgressSignal(key)) {
       removed.push({ reason: `与${dupHistory.date}重复`, titleKey: key, matched: dupHistory.label, score: dupHistory.score });
       continue;
     }
 
     kept.push(item);
-    // Also deduplicate within the same section
     todayIndex.push({
       date: 'today',
       sectionId: '',
       label: key,
-      tokens: extractTokens(fullCheck),
       titleTokens: extractTokens(key),
+      bodyTokens: extractTokens(`${key} ${body.slice(0, 360)}`),
     });
   }
 

@@ -1,5 +1,11 @@
 const RSS_TIMEOUT_MS = 10000;
 
+const BLOCKED_RSS_MARKERS = ['看中国', '大纪元', '新唐人', '希望之声', '阿波罗网', '光明日报', '中工网', '环球时报', '人民日报', '新华社', '央视新闻'];
+
+function isBlockedRssTitle(title = '') {
+  return BLOCKED_RSS_MARKERS.some((m) => String(title || '').includes(m));
+}
+
 function decodeXml(input = '') {
   return String(input)
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -33,7 +39,7 @@ function parseFeedXml(xmlText, sourceName) {
 
   for (const block of blocks) {
     const title = pickTag(block, ['title']);
-    if (!title) continue;
+    if (!title || isBlockedRssTitle(title)) continue;
 
     const descRaw = pickTag(block, ['description', 'summary', 'content:encoded', 'content']);
     const pubRaw = pickTag(block, ['pubDate', 'dc:date', 'published', 'updated']);

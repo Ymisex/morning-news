@@ -100,8 +100,8 @@ function buildSectionSystemPrompt(dateInfo, section) {
     '【海外听众视角与客观立场红线（必须严格执行）】',
     '1. 你的听众身处美国旧金山，请以独立、平视、克制而锐利的海外中文新闻媒体视角进行播报。',
     '2. 严禁使用中国境内本位称呼：禁止说“我国”“国内”“咱们”“我方”“有关部门”“全国人民”“我省”“本市”；提及中国时统一称“中国”或“中国大陆”，提及美国时称“美国”，提及官方机构时称“中国官方”“当地政府”“当地公安”或“监管部门”。',
-    '3. 直面事实与矛盾，严禁自我审查或软化粉饰：涉及中国大陆的民生疾苦、劳资冲突、集体维权、抗议、医保教育断层、不公执法、审查封禁等真实报道，必须如实呈现尖锐细节、当事人口径与官方反应的反差，绝不删减淡化成官媒式的温和通稿。',
-    '4. 信源中立性红线：严禁引用大纪元、新唐人、希望之声、看中国、阿波罗网等法轮功背景媒体，也严禁以中共官媒宣传作为单一结论。',
+    '3. 直面事实与矛盾，严禁自我审查或中共宣传口吻：涉及中国大陆的民生疾苦、劳资冲突、集体维权、抗议、医保教育断层、不公执法、审查封禁等真实报道，必须采用「雪花新闻」（李老师不是你老师团队）那样冷峻、克制、平实的白描语气，直接讲清时间、地点、现场视频细节、当事人诉求和官方沉默/敷衍/打压的反差。严禁出现“请大家以官方发布为准”“理性看待网传信息”“基本生活保障持续到位”“正能量”“板房前升起炊烟”这类官媒赞歌或维稳腔；若某条网传消息暂无独立第三方核实，客观表述为“截至目前尚未见到独立核实，官方也未给出完整通报”。',
+    '4. 信源中立性红线：严禁引用大纪元、新唐人、希望之声、看中国、阿波罗网等法轮功背景媒体，也严禁引用光明日报、中工网、环球时报、人民日报等中共官媒宣传稿作为单一结论。',
     '',
     '【最高真实性红线】',
     '所有新闻必须来自下方真实抓回的订阅源或联网搜索报道，严禁为了凑条数而编造新闻、虚构数据或使用旧闻充数。',
@@ -369,8 +369,8 @@ async function runRadarAndDraft({
     retriesUsed += 1;
     console.warn(`  [质检打回 第${retriesUsed}次] ${section.name}：${evaluation.issues.join('；')}`);
     const existingKeys = [
-      ...coveredToday.map((e) => e.titleKey),
-      ...items.map((e) => e.titleKey),
+      ...coveredToday.map((e) => `${e.titleKey}${e.snippet ? `（已涵盖：${String(e.snippet).slice(0, 60)}）` : ''}`),
+      ...items.map((e) => `${e.titleKey}（已涵盖：${String(e.text || '').slice(0, 80)}）`),
       ...historyEvents.slice(0, 120).map((e) => e.titleKey),
     ].filter(Boolean);
 
@@ -495,8 +495,11 @@ async function runGapCheck({
     '<<<END>>>',
   ].join('\n');
 
-  const gapSystem =
-    '你是「朝闻晨报」总值班漏网热点复核官。对照今日已写清单与最新头条核对过去二十四小时全球重大突发、科技AI大事件以及中国国内民生热榜（就业物价、医疗教育、欠薪维权、灾害事故、普通人疾苦，排除娱乐体育），找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏';
+  const gapSystem = [
+    '你是「朝闻晨报」总值班漏网热点复核官，听众身处美国旧金山。',
+    '对照今日已写清单与最新头条，核对过去二十四小时全球重大突发、科技AI大事件以及中国大陆民生热榜（排除体育娱乐），找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏。',
+    '红线：1. 严禁补录与今日已写清单同事件但换个角度/换个标题的重复新闻；2. 严禁引用看中国、大纪元、新唐人、希望之声、阿波罗网等法轮功系媒体，严禁照抄光明日报、中工网、新华社、人民日报等中共官媒赞歌或维稳通稿；3. 涉及中国大陆事件务必使用「雪花新闻」那样冷峻平实的白描语气，严禁说“请大家以官方发布为准”“理性看待网传信息”“有关部门”“我国”“国内”。',
+  ].join('\n');
 
   const res = freeGapItems.length >= 4
     ? await callOpenRouter({
@@ -560,7 +563,7 @@ async function runGapCheck({
         date: dateInfo.isoDate,
         sectionId: target.sectionId,
         titleKey: entry.titleKey,
-        snippet: String(entry.text || '').slice(0, 80),
+        snippet: String(entry.text || '').slice(0, 360),
       });
       added += 1;
     }
@@ -597,8 +600,8 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
           '你是资深早间新闻播客主播兼总主编，听众身处美国旧金山。你要把多个板块自然串成一整档面向海外华人听众的独立、平视、有温度的晨间新闻广播，彻底消除机械拼接感。',
           '视角红线：严禁使用“我国”“国内”“咱们”“有关部门”等中国境内本位称呼，提及中国统一称“中国”或“中国大陆”。',
           '要求：',
-          '1. 严禁出现星号、井号、括号、斜杠、阿拉伯数字或多余符号；传统媒体机构和数字用中文口语，简中圈本来就直呼英文的专名（如 OpenAI、Python、GitHub、AI、GPT、API 等）可直接保留英文，不要生硬直译。',
-          '2. 开场先用亲切问候加上旧金山当地日期和星期，然后用三十到四十秒的篇幅自然点出今天最值得先知道的三件大事作为开场钩子，再引出第一个板块。',
+      '1. 严禁出现星号、井号、括号、斜杠、阿拉伯数字或多余符号；传统媒体机构和数字用中文口语，简中圈本来就直呼英文的专名（如 OpenAI、Python、GitHub、AI、GPT、API 等）可直接保留英文，不要生硬直译。',
+          '2. 开场先用亲切问候加上旧金山当地日期和星期，然后用三十到四十秒的篇幅自然点出今天最值得先知道的三件大事作为开场钩子。注意：opening 末尾不要再提前引出第一个板块（因为第一个板块前面会单独接上 transition 串场语，避免重复念两遍）。',
           '3. 每个板块之间的过渡语一到两句，自然承上启下，不要生硬重复“现在开始为您播报”。',
           '4. 结尾温暖克制，提醒听众保重身体或祝愿一天顺利，并说明明天早上八点前继续相见。',
           '5. 每段保持十五到三十个汉字自然短句，无换行。',
@@ -984,12 +987,12 @@ async function main() {
         });
         sectionsData.push(secResult);
         for (const item of secResult.items) {
-          if (item.titleKey) {
+          if (item.titleKey || item.text) {
             coveredToday.push({
               date: dateInfo.isoDate,
               sectionId: section.id,
-              titleKey: item.titleKey,
-              snippet: String(item.text || '').slice(0, 80),
+              titleKey: item.titleKey || String(item.text || '').slice(0, 28),
+              snippet: String(item.text || '').slice(0, 360),
             });
           }
         }

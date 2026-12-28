@@ -1,5 +1,41 @@
 const SEARCH_TIMEOUT_MS = 15000;
 
+// Hard domain/source blocklist: exclude Falun Gong networks and CCP state propaganda outlets
+const BLOCKED_DOMAINS = [
+  'secretchina.com',
+  'epochtimes.com',
+  'ntdtv.com',
+  'soundofhope.org',
+  'aboluowang.com',
+  'bannedbook.org',
+  'renminbao.com',
+  'zhengjian.org',
+  'minghui.org',
+  'xinhuanet.com',
+  'news.cn',
+  'people.com.cn',
+  'globaltimes.cn',
+  'huanqiu.com',
+  'gmw.cn',
+  'workercn.cn',
+  'chinadaily.com.cn',
+  'cctv.com',
+  'cgtn.com',
+  'cri.cn',
+  'china.com.cn',
+  'thepaper.cn',
+  'guancha.cn',
+];
+
+const BLOCKED_TITLE_MARKERS = ['看中国', '大纪元', '新唐人', '希望之声', '阿波罗网', '光明日报', '中工网', '环球时报', '人民日报', '新华社通稿'];
+
+function isBlockedSearchResult(url = '', title = '') {
+  const lowerUrl = String(url || '').toLowerCase();
+  if (BLOCKED_DOMAINS.some((d) => lowerUrl.includes(d))) return true;
+  if (BLOCKED_TITLE_MARKERS.some((m) => String(title || '').includes(m))) return true;
+  return false;
+}
+
 let tavilyExhausted = false;
 let exaExhausted = false;
 
@@ -43,13 +79,15 @@ export async function searchTavily({
     }
 
     const data = await res.json();
-    return (data.results || []).map((item) => ({
-      provider: 'Tavily搜索',
-      source: extractDomainLabel(item.url),
-      title: String(item.title || '').trim(),
-      summary: String(item.content || '').replace(/\s+/g, ' ').trim().slice(0, 360),
-      publishedAt: item.published_date || '',
-    })).filter((x) => x.title);
+    return (data.results || [])
+      .filter((item) => item.title && !isBlockedSearchResult(item.url, item.title))
+      .map((item) => ({
+        provider: 'Tavily搜索',
+        source: extractDomainLabel(item.url),
+        title: String(item.title || '').trim(),
+        summary: String(item.content || '').replace(/\s+/g, ' ').trim().slice(0, 360),
+        publishedAt: item.published_date || '',
+      }));
   } finally {
     clearTimeout(timer);
   }
@@ -97,15 +135,17 @@ export async function searchExa({
     }
 
     const data = await res.json();
-    return (data.results || []).map((item) => ({
-      provider: 'Exa语义搜索',
-      source: extractDomainLabel(item.url),
-      title: String(item.title || '').trim(),
-      summary: Array.isArray(item.highlights)
-        ? item.highlights.join(' ').replace(/\s+/g, ' ').trim().slice(0, 380)
-        : String(item.text || '').replace(/\s+/g, ' ').trim().slice(0, 380),
-      publishedAt: item.publishedDate || '',
-    })).filter((x) => x.title);
+    return (data.results || [])
+      .filter((item) => item.title && !isBlockedSearchResult(item.url, item.title))
+      .map((item) => ({
+        provider: 'Exa语义搜索',
+        source: extractDomainLabel(item.url),
+        title: String(item.title || '').trim(),
+        summary: Array.isArray(item.highlights)
+          ? item.highlights.join(' ').replace(/\s+/g, ' ').trim().slice(0, 380)
+          : String(item.text || '').replace(/\s+/g, ' ').trim().slice(0, 380),
+        publishedAt: item.publishedDate || '',
+      }));
   } finally {
     clearTimeout(timer);
   }

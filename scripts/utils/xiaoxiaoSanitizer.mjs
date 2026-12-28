@@ -168,6 +168,12 @@ export function sanitizeParagraphForXiaoxiao(rawText) {
       .trim()
   );
 
+  // Remove lingering CCP state-media pacifier boilerplate phrases if the model slipped
+  track(text.replace(/[,，。；]*\s*请大家以官方发布为准[，、。；]*\s*(?:理性看待网传信息[，、。；]*)?/g, '。'));
+  track(text.replace(/[,，。；]*\s*理性看待网传信息[，、。；]*/g, '。'));
+  track(text.replace(/[,，。；]*\s*具体(?:情况|伤亡数字和肇事原因)?仍有待权威部门证实[，、。；]*/g, '。'));
+  track(text.replace(/不过相关细节应以官方发布为准[，、。；]*/g, ''));
+
   // Clean doubled punctuation and dangling lead-in words
   track(text.replace(/，{2,}/g, '，').replace(/。{2,}/g, '。').replace(/，。/g, '。').replace(/。，/g, '。'));
   track(text.replace(/^(?:[,，。；：、]+)/, ''));
