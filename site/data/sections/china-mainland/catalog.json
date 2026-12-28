@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T19:51:19.967Z",
+  "updatedAt": "2026-12-28T23:20:01.633Z",
   "sectionId": "china-mainland",
   "sectionName": "中国大陆突发与社会热点",
   "schedule": "daily",
@@ -12,7 +12,7 @@
       "intro": "朝闻晨报「中国大陆突发与社会热点」独立专栏（每日更新）。信源：雪花新闻（李老师不是你老师团队整理）、自由亚洲电台普通话、维权网、香港自由新闻、中国数字时代与404文库、中国人权、联合早报、中国大陆头条热榜（排除娱乐体育）及墙内深度调查",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
       "latestChapterTitle": "2026年12月28日 中国大陆突发与社会热点",
-      "wordCount": "1.23万字",
+      "wordCount": "1.15万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json"
     }
@@ -47,8 +47,8 @@
       "weekdayZh": "星期一",
       "title": "2026年12月28日 中国大陆突发与社会热点",
       "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-28.json",
-      "itemCount": 20,
-      "totalChars": 3137
+      "itemCount": 13,
+      "totalChars": 2297
     }
   ]
 }
