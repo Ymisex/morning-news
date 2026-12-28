@@ -14,6 +14,7 @@
   const copySourceJsonBtn = document.getElementById('copy-source-json');
   const oneClickSourceLink = document.getElementById('one-click-source');
   const oneClickBookshelfLink = document.getElementById('one-click-bookshelf');
+  const fullRssBtn = document.getElementById('full-rss-link');
   const sectionSubsGrid = document.getElementById('section-subs-grid');
   const subModal = document.getElementById('sub-modal');
   const subModalTitle = document.getElementById('sub-modal-title');
@@ -36,6 +37,22 @@
     toastTimer = setTimeout(() => {
       toastEl.hidden = true;
     }, 2800);
+  }
+
+  async function copyTextSafe(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    showToast(okMsg);
   }
 
   function escapeHtml(str) {
@@ -196,6 +213,18 @@
     if (oneClickBookshelfLink) {
       oneClickBookshelfLink.href = `legado://import/addToBookshelf?src=${encodeURIComponent(catalogJsonUrl)}`;
     }
+    if (fullRssBtn) {
+      fullRssBtn.addEventListener('click', () => {
+        const rssUrl = new URL('./rss.xml', window.location.href).href;
+        copyTextSafe(rssUrl, '已复制全集 RSS 订阅网址');
+      });
+    }
+    if (subModalRss) {
+      subModalRss.addEventListener('click', () => {
+        const rssUrl = subModalRss.getAttribute('data-rss-url') || '';
+        if (rssUrl) copyTextSafe(rssUrl, '已复制该板块 RSS 订阅网址');
+      });
+    }
 
     modeGroupedBtn.addEventListener('click', () => {
       viewMode = 'grouped';
@@ -261,7 +290,7 @@
             subModalDesc.textContent = `更新频率：${sec.scheduleLabel}（当前已有 ${sec.chapterCount ?? 0} 期）。请选择你要使用的订阅方式：`;
             subModalSource.href = `legado://import/bookSource?src=${encodeURIComponent(srcAbs)}`;
             subModalBookshelf.href = `legado://import/addToBookshelf?src=${encodeURIComponent(catAbs)}`;
-            subModalRss.href = sec.rssPath;
+            subModalRss.setAttribute('data-rss-url', new URL(sec.rssPath, window.location.href).href);
             subModal.hidden = false;
           });
         });
