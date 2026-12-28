@@ -14,6 +14,7 @@
   const copySourceJsonBtn = document.getElementById('copy-source-json');
   const oneClickSourceLink = document.getElementById('one-click-source');
   const oneClickBookshelfLink = document.getElementById('one-click-bookshelf');
+  const sectionSubsGrid = document.getElementById('section-subs-grid');
   const themeToggleBtn = document.getElementById('theme-toggle');
   const toastEl = document.getElementById('toast');
 
@@ -221,6 +222,36 @@
       await navigator.clipboard.writeText(jsonText);
       showToast('已复制书源 JSON，去「阅读」选剪贴板导入');
     });
+
+    try {
+      const secRes = await fetch('./data/sections-index.json');
+      if (secRes.ok && sectionSubsGrid) {
+        const secData = await secRes.json();
+        const list = secData.sections || [];
+        sectionSubsGrid.innerHTML = list
+          .map((sec) => {
+            const srcAbs = new URL(sec.sourcePath, window.location.href).href;
+            const catAbs = new URL(sec.catalogPath, window.location.href).href;
+            const badgeClass = sec.schedule === 'daily' ? 'badge-ok' : 'badge-amber';
+            return `
+              <div class="sub-item">
+                <div class="sub-item-top">
+                  <span class="sub-item-name">${escapeHtml(sec.name)}</span>
+                  <span class="badge ${badgeClass}">${escapeHtml(sec.scheduleLabel)}</span>
+                </div>
+                <div class="sub-item-btns">
+                  <a class="btn btn-xs" href="legado://import/bookSource?src=${encodeURIComponent(srcAbs)}">① 导源</a>
+                  <a class="btn btn-xs" href="legado://import/addToBookshelf?src=${encodeURIComponent(catAbs)}">② 加书架</a>
+                  <a class="btn btn-xs" href="${escapeHtml(sec.rssPath)}" target="_blank" rel="noreferrer">RSS</a>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    } catch {
+      // Optional section index unavailable yet
+    }
 
     try {
       const res = await fetch('./data/catalog.json');

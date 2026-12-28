@@ -24,22 +24,31 @@
       </div>
     </header>
 
-    <section class="source-card" aria-label="导入阅读书源">
+    <section class="source-card" aria-label="导入阅读书源与RSS订阅">
       <div class="source-card-text">
-        <h2>手机「阅读」Legado 3.x 一键添加</h2>
-        <p>只需按顺序点下面两个按钮，不用手动复制粘贴、也不用再搜索加书架。</p>
+        <h2>订阅全集（推荐）</h2>
+        <p>每天汇总为一整章，顺着听到尾。在手机浏览器里依次点 ① 和 ② 即可加入「阅读」书架，或点 RSS 用任意阅读器订阅。</p>
       </div>
       <div class="source-actions">
         <a id="one-click-source" class="btn btn-primary" href="legado://import/bookSource?src=https%3A%2F%2Fnews.fumi.qzz.io%2Flegado-source.json">① 一键导入书源</a>
         <a id="one-click-bookshelf" class="btn btn-teal" href="legado://import/addToBookshelf?src=https%3A%2F%2Fnews.fumi.qzz.io%2Fdata%2Fcatalog.json">② 一键加入书架</a>
+        <a id="full-rss-link" class="btn" href="./rss.xml" target="_blank" rel="noreferrer">RSS 订阅</a>
       </div>
+
+      <div class="sub-channels">
+        <div class="sub-channels-head">
+          <h3>只想听某几个板块？按需单独订阅</h3>
+          <span>每个板块都有独立书源、独立书架书籍和独立 RSS</span>
+        </div>
+        <div id="section-subs-grid" class="sub-grid"></div>
+      </div>
+
       <div class="source-secondary">
-        <button id="copy-source-url" class="btn btn-sm" type="button">复制书源链接</button>
-        <button id="copy-source-json" class="btn btn-sm" type="button">复制书源 JSON</button>
-        <a class="btn btn-sm" href="./legado-source.json" download="legado-source.json">下载 .json</a>
-        <a class="btn btn-sm" href="./rss.xml" target="_blank" rel="noreferrer">RSS 订阅</a>
+        <button id="copy-source-url" class="btn btn-sm" type="button">复制全集书源链接</button>
+        <button id="copy-source-json" class="btn btn-sm" type="button">复制全集书源 JSON</button>
+        <a class="btn btn-sm" href="./legado-source.json" download="legado-source.json">下载全集 .json</a>
       </div>
-      <div class="source-hint">提示：如果在微信等应用内打开，请先点右上角选<strong>「在浏览器打开」</strong>，再依次点 ① 和 ② 即可自动唤起「阅读」App。之后每天在书架下拉刷新即可追更，用微软晓晓顺滑听书。</div>
+      <div class="source-hint">提示：如果在微信等应用内打开，请先点右上角选<strong>「在浏览器打开」</strong>，再依次点 ① 和 ②（或某个板块的「导源」和「加书架」）即可自动唤起「阅读」App。</div>
     </section>
 
     <div class="layout-grid">
