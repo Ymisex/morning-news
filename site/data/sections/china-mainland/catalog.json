@@ -1,0 +1,54 @@
+{
+  "updatedAt": "2026-12-28T19:51:19.967Z",
+  "sectionId": "china-mainland",
+  "sectionName": "中国大陆突发与社会热点",
+  "schedule": "daily",
+  "scheduleLabel": "每日",
+  "books": [
+    {
+      "name": "朝闻晨报·中国大陆突发与社会热点",
+      "author": "朝闻 AI 编辑部",
+      "kind": "单板块订阅,每日,中国大陆突发与社会热点",
+      "intro": "朝闻晨报「中国大陆突发与社会热点」独立专栏（每日更新）。信源：雪花新闻（李老师不是你老师团队整理）、自由亚洲电台普通话、维权网、香港自由新闻、中国数字时代与404文库、中国人权、联合早报、中国大陆头条热榜（排除娱乐体育）及墙内深度调查",
+      "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
+      "latestChapterTitle": "2026年12月28日 中国大陆突发与社会热点",
+      "wordCount": "1.23万字",
+      "bookUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json",
+      "tocUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json"
+    }
+  ],
+  "chapters": [
+    {
+      "date": "2026-12-25",
+      "weekdayZh": "星期五",
+      "title": "2026年12月25日 中国大陆突发与社会热点",
+      "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-25.json",
+      "itemCount": 22,
+      "totalChars": 3200
+    },
+    {
+      "date": "2026-12-26",
+      "weekdayZh": "星期六",
+      "title": "2026年12月26日 中国大陆突发与社会热点",
+      "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-26.json",
+      "itemCount": 16,
+      "totalChars": 3204
+    },
+    {
+      "date": "2026-12-27",
+      "weekdayZh": "星期日",
+      "title": "2026年12月27日 中国大陆突发与社会热点",
+      "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-27.json",
+      "itemCount": 14,
+      "totalChars": 2774
+    },
+    {
+      "date": "2026-12-28",
+      "weekdayZh": "星期一",
+      "title": "2026年12月28日 中国大陆突发与社会热点",
+      "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-28.json",
+      "itemCount": 20,
+      "totalChars": 3137
+    }
+  ]
+}

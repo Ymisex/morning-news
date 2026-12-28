@@ -1,0 +1,122 @@
+{
+  "updatedAt": "2026-12-28T19:51:19.976Z",
+  "sections": [
+    {
+      "id": "global-politics",
+      "name": "全球政经与地缘",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 4,
+      "sourcePath": "./sources/global-politics.json",
+      "catalogPath": "./data/sections/global-politics/catalog.json",
+      "rssPath": "./rss/global-politics.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/global-politics.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/global-politics/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/global-politics.xml"
+    },
+    {
+      "id": "global-finance",
+      "name": "全球金融与财经",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 4,
+      "sourcePath": "./sources/global-finance.json",
+      "catalogPath": "./data/sections/global-finance/catalog.json",
+      "rssPath": "./rss/global-finance.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/global-finance.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/global-finance/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/global-finance.xml"
+    },
+    {
+      "id": "asia-pacific",
+      "name": "亚太与海外华语",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 4,
+      "sourcePath": "./sources/asia-pacific.json",
+      "catalogPath": "./data/sections/asia-pacific/catalog.json",
+      "rssPath": "./rss/asia-pacific.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/asia-pacific.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/asia-pacific/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/asia-pacific.xml"
+    },
+    {
+      "id": "china-mainland",
+      "name": "中国大陆突发与社会热点",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 4,
+      "sourcePath": "./sources/china-mainland.json",
+      "catalogPath": "./data/sections/china-mainland/catalog.json",
+      "rssPath": "./rss/china-mainland.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/china-mainland.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/china-mainland.xml"
+    },
+    {
+      "id": "ai-industry",
+      "name": "人工智能产业",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 4,
+      "sourcePath": "./sources/ai-industry.json",
+      "catalogPath": "./data/sections/ai-industry/catalog.json",
+      "rssPath": "./rss/ai-industry.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/ai-industry.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/ai-industry/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/ai-industry.xml"
+    },
+    {
+      "id": "science-weekly",
+      "name": "本周全球前沿科学突破",
+      "schedule": "saturday",
+      "scheduleLabel": "每周六",
+      "chapterCount": 1,
+      "sourcePath": "./sources/science-weekly.json",
+      "catalogPath": "./data/sections/science-weekly/catalog.json",
+      "rssPath": "./rss/science-weekly.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/science-weekly.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/science-weekly/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/science-weekly.xml"
+    },
+    {
+      "id": "acg-weekly",
+      "name": "本周中日韩美二次元产业",
+      "schedule": "sunday",
+      "scheduleLabel": "每周日",
+      "chapterCount": 1,
+      "sourcePath": "./sources/acg-weekly.json",
+      "catalogPath": "./data/sections/acg-weekly/catalog.json",
+      "rssPath": "./rss/acg-weekly.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/acg-weekly.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/acg-weekly/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/acg-weekly.xml"
+    },
+    {
+      "id": "chinese-deep-weekly",
+      "name": "本周华语深度与被删档案精选",
+      "schedule": "sunday",
+      "scheduleLabel": "每周日",
+      "chapterCount": 1,
+      "sourcePath": "./sources/chinese-deep-weekly.json",
+      "catalogPath": "./data/sections/chinese-deep-weekly/catalog.json",
+      "rssPath": "./rss/chinese-deep-weekly.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/chinese-deep-weekly.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/chinese-deep-weekly/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/chinese-deep-weekly.xml"
+    },
+    {
+      "id": "serendipity",
+      "name": "未知领域与破茧视野",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 3,
+      "sourcePath": "./sources/serendipity.json",
+      "catalogPath": "./data/sections/serendipity/catalog.json",
+      "rssPath": "./rss/serendipity.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/serendipity.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/serendipity/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/serendipity.xml"
+    }
+  ]
+}

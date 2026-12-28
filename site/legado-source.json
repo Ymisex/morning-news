@@ -1,15 +1,16 @@
 [
   {
-    "bookSourceName": "朝闻晨报（每日AI播报）",
+    "bookSourceName": "朝闻晨报（全集每日播报）",
     "bookSourceGroup": "每日新闻,微软晓晓",
     "bookSourceUrl": "https://news.fumi.qzz.io",
     "bookSourceType": 0,
-    "bookSourceComment": "专为开源阅读 Legado 3.x + 微软晓晓朗读设计的纯文字每日新闻书源。零音频存储、单换行无空行、段段顺滑。",
+    "bookUrlPattern": "https://news\\.fumi\\.qzz\\.io/data/catalog\\.json.*",
+    "bookSourceComment": "专为开源阅读 Legado 3.x + 微软晓晓朗读设计的纯文字每日新闻全集书源。",
     "enabled": true,
     "enabledExplore": true,
     "weight": 100,
     "customOrder": 0,
-    "exploreUrl": "朝闻晨报::https://news.fumi.qzz.io/data/catalog.json",
+    "exploreUrl": "朝闻晨报（全集每日播报）::https://news.fumi.qzz.io/data/catalog.json",
     "searchUrl": "https://news.fumi.qzz.io/data/catalog.json",
     "ruleSearch": {
       "bookList": "$.books",

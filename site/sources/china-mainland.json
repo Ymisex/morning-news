@@ -1,0 +1,57 @@
+[
+  {
+    "bookSourceName": "朝闻晨报·中国大陆突发与社会热点",
+    "bookSourceGroup": "朝闻晨报-单板块",
+    "bookSourceUrl": "https://news.fumi.qzz.io",
+    "bookSourceType": 0,
+    "bookUrlPattern": "https://news\\.fumi\\.qzz\\.io/data/sections/china-mainland/catalog\\.json.*",
+    "bookSourceComment": "「中国大陆突发与社会热点」独立订阅书源（每日更新）。",
+    "enabled": true,
+    "enabledExplore": true,
+    "weight": 100,
+    "customOrder": 0,
+    "exploreUrl": "朝闻晨报·中国大陆突发与社会热点::https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json",
+    "searchUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json",
+    "ruleSearch": {
+      "bookList": "$.books",
+      "name": "$.name",
+      "author": "$.author",
+      "kind": "$.kind",
+      "intro": "$.intro",
+      "coverUrl": "$.coverUrl",
+      "lastChapter": "$.latestChapterTitle",
+      "wordCount": "$.wordCount",
+      "bookUrl": "$.bookUrl"
+    },
+    "ruleExplore": {
+      "bookList": "$.books",
+      "name": "$.name",
+      "author": "$.author",
+      "kind": "$.kind",
+      "intro": "$.intro",
+      "coverUrl": "$.coverUrl",
+      "lastChapter": "$.latestChapterTitle",
+      "wordCount": "$.wordCount",
+      "bookUrl": "$.bookUrl"
+    },
+    "ruleBookInfo": {
+      "name": "$.books[0].name",
+      "author": "$.books[0].author",
+      "kind": "$.books[0].kind",
+      "intro": "$.books[0].intro",
+      "coverUrl": "$.books[0].coverUrl",
+      "lastChapter": "$.books[0].latestChapterTitle",
+      "wordCount": "$.books[0].wordCount",
+      "tocUrl": "$.books[0].tocUrl"
+    },
+    "ruleToc": {
+      "chapterList": "$.chapters",
+      "chapterName": "$.title",
+      "chapterUrl": "$.url",
+      "updateTime": "$.date"
+    },
+    "ruleContent": {
+      "content": "$.content"
+    }
+  }
+]
