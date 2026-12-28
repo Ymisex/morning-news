@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SECTION_FEEDS } from '../config/feeds.mjs';
-import { getSectionsForWeekday, pickDailySerendipityDomains } from '../config/sections.mjs';
+import { SECTIONS, getSectionsForWeekday, pickDailySerendipityDomains } from '../config/sections.mjs';
 import { rebuildSiteArtifacts } from './build_site.mjs';
 import { deduplicateDraftItems, filterSourcePoolByHistory } from './utils/dedupe.mjs';
 import { formatSearchDigest, runFreeWebQueries } from './utils/freeSearch.mjs';
@@ -21,6 +21,7 @@ import { joinForXiaoxiao } from './utils/xiaoxiaoSanitizer.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
+const SECTIONS_BY_ID = new Map(SECTIONS.map((s) => [s.id, s]));
 const SITE_DIR = path.join(ROOT_DIR, 'site');
 const DATA_DIR = path.join(SITE_DIR, 'data');
 const ISSUES_DIR = path.join(DATA_DIR, 'issues');
@@ -955,6 +956,115 @@ async function main() {
     }
 
     const activeSections = getSectionsForWeekday(dateInfo.weekdayEn);
+    const onlySectionId = String(process.env.ONLY_SECTION || '').trim();
+    const historyCutoff = subtractDaysIso(dateInfo.isoDate, Number(settings.quality.historyDays || 7));
+    const historyEvents = await loadHistory(historyCutoff, dateInfo.isoDate);
+    console.log(`已加载过去 ${settings.quality.historyDays || 7} 天去重历史：共 ${historyEvents.length} 条已播事件（已自动核对近期成稿文件）`);
+
+    if (onlySectionId) {
+      const targetMeta = SECTIONS_BY_ID.get(onlySectionId);
+      if (!targetMeta) {
+        throw new Error(`未知板块 ID：${onlySectionId}`);
+      }
+      let existingIssue;
+      try {
+        existingIssue = JSON.parse(await fs.readFile(todayIssuePath, 'utf8'));
+      } catch {
+        throw new Error(`未找到今日成稿文件（${dateInfo.isoDate}.json），无法单独刷新板块；请先留空 only_section 跑一次完整版。`);
+      }
+      const coveredToday = [];
+      const sectionsData = [];
+      for (const sec of existingIssue.sections || []) {
+        if (sec.id === onlySectionId) continue;
+        for (const item of sec.items || []) {
+          if (item.titleKey || item.text) {
+            coveredToday.push({
+              date: dateInfo.isoDate,
+              sectionId: sec.id,
+              titleKey: item.titleKey || String(item.text || '').slice(0, 28),
+              snippet: String(item.text || '').slice(0, 360),
+            });
+          }
+        }
+        sectionsData.push({
+          sectionId: sec.id,
+          sectionName: sec.name,
+          items: sec.items || [],
+          qa: sec.qa || {
+            sectionId: sec.id,
+            sectionName: sec.name,
+            passed: true,
+            itemCount: (sec.items || []).length,
+            minItems: 1,
+            charCount: 0,
+            minChars: 0,
+            retriesUsed: 0,
+            issues: [],
+          },
+        });
+      }
+
+      console.log(`单板块刷新模式：仅重跑「${targetMeta.name}」，其余 ${sectionsData.length} 个板块原样保留。`);
+      const refreshed = await runRadarAndDraft({
+        section: targetMeta,
+        dateInfo,
+        settings,
+        apiKey,
+        model,
+        geminiApiKey,
+        tavilyApiKey,
+        exaApiKey,
+        coveredToday,
+        historyEvents,
+      });
+
+      const oldIdx = (existingIssue.sections || []).findIndex((s) => s.id === onlySectionId);
+      if (oldIdx >= 0 && oldIdx <= sectionsData.length) {
+        sectionsData.splice(oldIdx, 0, refreshed);
+      } else {
+        sectionsData.push(refreshed);
+      }
+
+      const transitions = {};
+      for (const sec of existingIssue.sections || []) {
+        if (sec.transition) transitions[sec.id] = sec.transition;
+      }
+      const glue = {
+        opening: existingIssue.opening || '',
+        transitions,
+        closing: existingIssue.closing || '',
+      };
+
+      const refreshedCovered = [];
+      for (const s of sectionsData) {
+        for (const item of s.items || []) {
+          if (item.titleKey || item.text) {
+            refreshedCovered.push({
+              date: dateInfo.isoDate,
+              sectionId: s.sectionId,
+              titleKey: item.titleKey || String(item.text || '').slice(0, 28),
+              snippet: String(item.text || '').slice(0, 360),
+            });
+          }
+        }
+      }
+      await saveHistory([...historyEvents.filter((e) => e.date !== dateInfo.isoDate), ...refreshedCovered]);
+
+      const issue = assembleIssue({
+        dateInfo,
+        settings,
+        sectionsData,
+        glue,
+        gapAdded: existingIssue.qa?.gapCheckAdded || 0,
+        modelUsed: existingIssue.modelUsed || model,
+        isDemo: false,
+      });
+      await fs.writeFile(todayIssuePath, JSON.stringify(issue, null, 2), 'utf8');
+      const rebuilt = await rebuildSiteArtifacts();
+      console.log(`=== 单板块刷新完成！${targetMeta.name} 现有 ${refreshed.items.length} 条 | 全期共 ${issue.qa.totalItems} 条 | 书源共 ${rebuilt.issueCount} 期 ===`);
+      return;
+    }
+
     console.log(`今日按顺序执行 ${activeSections.length} 个板块：${activeSections.map((s) => s.name).join(' → ')}`);
     const freeEngines = [
       tavilyApiKey ? 'Tavily' : '',
@@ -965,9 +1075,6 @@ async function main() {
       `免费搜索通道：${freeEngines.length ? freeEngines.join(' + ') : '未配置（可免费申请 Tavily/Exa 密钥零元增强鲜活度）'} ｜ 免费RSS：已开启`
     );
 
-    const historyCutoff = subtractDaysIso(dateInfo.isoDate, Number(settings.quality.historyDays || 7));
-    const historyEvents = await loadHistory(historyCutoff, dateInfo.isoDate);
-    console.log(`已加载过去 ${settings.quality.historyDays || 7} 天去重历史：共 ${historyEvents.length} 条已播事件（已自动核对近期成稿文件）`);
     const coveredToday = [];
     const sectionsData = [];
 

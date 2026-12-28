@@ -24,6 +24,22 @@ on:
         required: false
         default: false
         type: boolean
+      only_section:
+        description: '可选：只重跑今日某个板块（保留其他板块不动，省时省钱）'
+        required: false
+        default: ''
+        type: choice
+        options:
+          - ''
+          - china-mainland
+          - global-politics
+          - global-finance
+          - asia-pacific
+          - ai-industry
+          - serendipity
+          - science-weekly
+          - acg-weekly
+          - chinese-deep-weekly
 
 permissions:
   contents: write
@@ -55,6 +71,7 @@ jobs:
           OPENROUTER_EDITOR_MODEL: ${{ vars.OPENROUTER_EDITOR_MODEL }}
           FORCE_WEEKDAY: ${{ github.event.inputs.force_weekday }}
           REBUILD_SITE_ONLY: ${{ github.event.inputs.rebuild_site_only }}
+          ONLY_SECTION: ${{ github.event.inputs.only_section }}
           SKIP_IF_ALREADY_GENERATED: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
         run: |
           if [ "$REBUILD_SITE_ONLY" = "true" ]; then
