@@ -12,6 +12,8 @@
   const copyTextBtn = document.getElementById('copy-text-btn');
   const copySourceUrlBtn = document.getElementById('copy-source-url');
   const copySourceJsonBtn = document.getElementById('copy-source-json');
+  const oneClickSourceLink = document.getElementById('one-click-source');
+  const oneClickBookshelfLink = document.getElementById('one-click-bookshelf');
   const themeToggleBtn = document.getElementById('theme-toggle');
   const toastEl = document.getElementById('toast');
 
@@ -177,6 +179,15 @@
 
   async function init() {
     initTheme();
+
+    const sourceJsonUrl = new URL('./legado-source.json', window.location.href).href;
+    const catalogJsonUrl = new URL('./data/catalog.json', window.location.href).href;
+    if (oneClickSourceLink) {
+      oneClickSourceLink.href = `legado://import/bookSource?src=${encodeURIComponent(sourceJsonUrl)}`;
+    }
+    if (oneClickBookshelfLink) {
+      oneClickBookshelfLink.href = `legado://import/addToBookshelf?src=${encodeURIComponent(catalogJsonUrl)}`;
+    }
 
     modeGroupedBtn.addEventListener('click', () => {
       viewMode = 'grouped';

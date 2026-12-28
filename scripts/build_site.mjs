@@ -22,6 +22,7 @@ function escapeHtml(str = '') {
 function buildLegadoSource(settings, baseUrl) {
   const cleanBase = (baseUrl || '').replace(/\/+$/, '');
   const sourceUrl = cleanBase || 'https://你的用户名.github.io/仓库名';
+  const escapedOrigin = sourceUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const catalogUrl = `${sourceUrl}/data/catalog.json`;
   return [
     {
@@ -29,6 +30,7 @@ function buildLegadoSource(settings, baseUrl) {
       bookSourceGroup: '每日新闻,微软晓晓',
       bookSourceUrl: sourceUrl,
       bookSourceType: 0,
+      bookUrlPattern: `${escapedOrigin}/data/catalog\\.json.*`,
       bookSourceComment:
         '专为开源阅读 Legado 3.x + 微软晓晓朗读设计的纯文字每日新闻书源。零音频存储、单换行无空行、段段顺滑。',
       enabled: true,
@@ -111,6 +113,44 @@ function buildChapterHtml(issue, settings) {
 `;
 }
 
+function buildRssXml(issues, settings, baseUrl) {
+  const linkBase = (baseUrl || 'https://news.fumi.qzz.io').replace(/\/+$/, '');
+  const itemsXml = issues
+    .slice()
+    .reverse()
+    .slice(0, 30)
+    .map((issue) => {
+      const link = `${linkBase}/chapters/${issue.date}.html`;
+      const pubDate = new Date(issue.generatedAt || `${issue.date}T13:30:00Z`).toUTCString();
+      const bodyHtml = String(issue.content || '')
+        .split('\n')
+        .filter(Boolean)
+        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .join('');
+      return `    <item>
+      <title>${escapeHtml(issue.chapterTitle)}</title>
+      <link>${escapeHtml(link)}</link>
+      <guid isPermaLink="true">${escapeHtml(link)}</guid>
+      <pubDate>${escapeHtml(pubDate)}</pubDate>
+      <description><![CDATA[${bodyHtml}]]></description>
+    </item>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>${escapeHtml(settings.showName)}</title>
+    <link>${escapeHtml(linkBase)}</link>
+    <description>${escapeHtml(settings.bookDescription)}</description>
+    <language>zh-CN</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+${itemsXml}
+  </channel>
+</rss>
+`;
+}
+
 export async function rebuildSiteArtifacts(explicitBaseUrl) {
   const settings = JSON.parse(await fs.readFile(SETTINGS_PATH, 'utf8'));
   const baseUrl = (explicitBaseUrl || process.env.SITE_BASE_URL || settings.siteBaseUrl || '').replace(/\/+$/, '');
@@ -171,6 +211,7 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
   };
 
   await fs.writeFile(path.join(DATA_DIR, 'catalog.json'), JSON.stringify(catalog, null, 2), 'utf8');
+  await fs.writeFile(path.join(SITE_DIR, 'rss.xml'), buildRssXml(issues, settings, baseUrl), 'utf8');
   await fs.writeFile(
     path.join(SITE_DIR, 'legado-source.json'),
     JSON.stringify(buildLegadoSource(settings, baseUrl), null, 2),
