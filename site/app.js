@@ -15,6 +15,13 @@
   const oneClickSourceLink = document.getElementById('one-click-source');
   const oneClickBookshelfLink = document.getElementById('one-click-bookshelf');
   const sectionSubsGrid = document.getElementById('section-subs-grid');
+  const subModal = document.getElementById('sub-modal');
+  const subModalTitle = document.getElementById('sub-modal-title');
+  const subModalDesc = document.getElementById('sub-modal-desc');
+  const subModalSource = document.getElementById('sub-modal-source');
+  const subModalBookshelf = document.getElementById('sub-modal-bookshelf');
+  const subModalRss = document.getElementById('sub-modal-rss');
+  const subModalClose = document.getElementById('sub-modal-close');
   const themeToggleBtn = document.getElementById('theme-toggle');
   const toastEl = document.getElementById('toast');
 
@@ -223,31 +230,41 @@
       showToast('已复制书源 JSON，去「阅读」选剪贴板导入');
     });
 
+    if (subModal && subModalClose) {
+      subModalClose.addEventListener('click', () => {
+        subModal.hidden = true;
+      });
+      subModal.addEventListener('click', (e) => {
+        if (e.target === subModal) subModal.hidden = true;
+      });
+    }
+
     try {
       const secRes = await fetch('./data/sections-index.json');
       if (secRes.ok && sectionSubsGrid) {
         const secData = await secRes.json();
         const list = secData.sections || [];
         sectionSubsGrid.innerHTML = list
-          .map((sec) => {
+          .map(
+            (sec, idx) =>
+              `<button type="button" class="sub-pill-btn" data-sec-idx="${idx}">单独订阅${escapeHtml(sec.name)}</button>`
+          )
+          .join('');
+
+        sectionSubsGrid.querySelectorAll('.sub-pill-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sec = list[Number(btn.getAttribute('data-sec-idx'))];
+            if (!sec || !subModal) return;
             const srcAbs = new URL(sec.sourcePath, window.location.href).href;
             const catAbs = new URL(sec.catalogPath, window.location.href).href;
-            const badgeClass = sec.schedule === 'daily' ? 'badge-ok' : 'badge-amber';
-            return `
-              <div class="sub-item">
-                <div class="sub-item-top">
-                  <span class="sub-item-name">${escapeHtml(sec.name)}</span>
-                  <span class="badge ${badgeClass}">${escapeHtml(sec.scheduleLabel)}</span>
-                </div>
-                <div class="sub-item-btns">
-                  <a class="btn btn-xs" href="legado://import/bookSource?src=${encodeURIComponent(srcAbs)}">① 导源</a>
-                  <a class="btn btn-xs" href="legado://import/addToBookshelf?src=${encodeURIComponent(catAbs)}">② 加书架</a>
-                  <a class="btn btn-xs" href="${escapeHtml(sec.rssPath)}" target="_blank" rel="noreferrer">RSS</a>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
+            subModalTitle.textContent = `单独订阅${sec.name}`;
+            subModalDesc.textContent = `更新频率：${sec.scheduleLabel}（当前已有 ${sec.chapterCount ?? 0} 期）。请选择你要使用的订阅方式：`;
+            subModalSource.href = `legado://import/bookSource?src=${encodeURIComponent(srcAbs)}`;
+            subModalBookshelf.href = `legado://import/addToBookshelf?src=${encodeURIComponent(catAbs)}`;
+            subModalRss.href = sec.rssPath;
+            subModal.hidden = false;
+          });
+        });
       }
     } catch {
       // Optional section index unavailable yet

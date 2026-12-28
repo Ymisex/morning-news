@@ -37,10 +37,9 @@
 
       <div class="sub-channels">
         <div class="sub-channels-head">
-          <h3>只想听某几个板块？按需单独订阅</h3>
-          <span>每个板块都有独立书源、独立书架书籍和独立 RSS</span>
+          <h3>单独订阅单个板块</h3>
         </div>
-        <div id="section-subs-grid" class="sub-grid"></div>
+        <div id="section-subs-grid" class="sub-btn-row"></div>
       </div>
 
       <div class="source-secondary">
@@ -48,8 +47,24 @@
         <button id="copy-source-json" class="btn btn-sm" type="button">复制全集书源 JSON</button>
         <a class="btn btn-sm" href="./legado-source.json" download="legado-source.json">下载全集 .json</a>
       </div>
-      <div class="source-hint">提示：如果在微信等应用内打开，请先点右上角选<strong>「在浏览器打开」</strong>，再依次点 ① 和 ②（或某个板块的「导源」和「加书架」）即可自动唤起「阅读」App。</div>
+      <div class="source-hint">提示：如果在微信等应用内打开，请先点右上角选<strong>「在浏览器打开」</strong>，再点按钮即可自动唤起「阅读」App。</div>
     </section>
+
+    <div id="sub-modal" class="modal-backdrop" hidden>
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sub-modal-title">
+        <div class="modal-head">
+          <h3 id="sub-modal-title">单独订阅</h3>
+          <button id="sub-modal-close" class="btn btn-sm" type="button">关闭</button>
+        </div>
+        <p id="sub-modal-desc" class="modal-desc"></p>
+        <div class="modal-actions">
+          <a id="sub-modal-source" class="btn btn-primary" href="#">① 一键导入该板块书源</a>
+          <a id="sub-modal-bookshelf" class="btn btn-teal" href="#">② 一键加入该板块书架</a>
+          <a id="sub-modal-rss" class="btn" href="#" target="_blank" rel="noreferrer">RSS 订阅该板块</a>
+        </div>
+        <p class="modal-tip">提示：使用「阅读」时请依次点 ① 和 ②；微信内打开请先选「在浏览器打开」。</p>
+      </div>
+    </div>
 
     <div class="layout-grid">
       <main class="main-col">
