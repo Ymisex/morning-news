@@ -4,9 +4,22 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>朝闻晨报 — 给全球华人的清醒新闻简报</title>
+  <meta name="description" content="不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="alternate" type="application/rss+xml" title="朝闻晨报 RSS" href="https://news.fumi.qzz.io/rss.xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="朝闻晨报" />
+  <meta property="og:url" content="https://news.fumi.qzz.io/" />
   <meta property="og:title" content="朝闻晨报 — 给全球华人的清醒新闻简报" />
   <meta property="og:description" content="不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。" />
-  <meta property="og:image" content="https://news.fumi.qzz.io/cover.jpg" />
+  <meta property="og:image" content="https://news.fumi.qzz.io/og-share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="朝闻晨报 — 给全球华人的清醒新闻简报" />
+  <meta name="twitter:description" content="不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。" />
+  <meta name="twitter:image" content="https://news.fumi.qzz.io/og-share.jpg" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -15,36 +28,50 @@
       <div class="masthead-brand">
         <img class="masthead-cover" src="./cover.jpg" alt="朝闻晨报封面" />
         <div>
-          <div class="kicker">美西时间每日八点前更新 · 纯文字零音频存储</div>
+          <div class="kicker">美西时间每日八点前更新 · 全球多语种一手信源</div>
           <h1 id="show-title">朝闻晨报</h1>
           <p class="subtitle" id="site-tagline">不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。</p>
         </div>
       </div>
       <div class="head-actions">
         <button id="share-today-btn" class="btn btn-primary btn-sm" type="button">分享当日新闻</button>
+        <button id="zh-toggle" class="btn btn-sm" type="button">繁體</button>
         <button id="theme-toggle" class="btn btn-sm" type="button">浅色纸感</button>
       </div>
     </header>
 
-    <section class="source-card" aria-label="导入阅读书源与RSS订阅">
+    <section class="source-card" aria-label="收听与订阅">
       <div class="source-card-text">
-        <h2>订阅全集（推荐）</h2>
-        <p>每日甄选全球多语种真实新闻，按听觉节奏精编成篇。在手机浏览器里依次点 ① 和 ② 即可加入「阅读」书架，或点 RSS 用任意阅读器订阅。</p>
+        <h2>收听与订阅</h2>
+        <p>每日甄选全球多语种真实新闻，按听觉节奏精编成篇。手机或电脑可直接在网页收听，也支持主流 RSS 阅读器订阅。</p>
       </div>
       <div class="source-actions">
-        <a id="one-click-source" class="btn btn-primary" href="legado://import/bookSource?src=https%3A%2F%2Fnews.fumi.qzz.io%2Flegado-source.json">① 一键导入书源</a>
-        <a id="one-click-bookshelf" class="btn btn-teal" href="legado://import/addToBookshelf?src=https%3A%2F%2Fnews.fumi.qzz.io%2Fdata%2Fcatalog.json">② 一键加入书架</a>
-        <button id="full-rss-link" class="btn" type="button">RSS 订阅</button>
-        <button id="open-sections-modal-btn" class="btn" type="button">一键订阅独立板块</button>
+        <button id="listen-web-btn" class="btn btn-primary" type="button">网页直接听</button>
+        <button id="full-rss-link" class="btn btn-teal" type="button">RSS 订阅</button>
+        <button id="open-sections-modal-btn" class="btn" type="button">独立板块订阅</button>
+        <button id="open-legado-modal-btn" class="btn" type="button">「阅读」订阅</button>
       </div>
-
-      <div class="source-secondary">
-        <button id="copy-source-url" class="btn btn-sm" type="button">复制全集书源链接</button>
-        <button id="copy-source-json" class="btn btn-sm" type="button">复制全集书源 JSON</button>
-        <a class="btn btn-sm" href="./legado-source.json" download="legado-source.json">下载全集 .json</a>
-      </div>
-      <div class="source-hint">提示：如果在微信等应用内打开，请先点右上角选<strong>「在浏览器打开」</strong>，再点按钮即可自动唤起「阅读」App。</div>
     </section>
+
+    <div id="legado-modal" class="modal-backdrop" hidden>
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="legado-modal-title">
+        <div class="modal-head">
+          <h3 id="legado-modal-title">「阅读」App 订阅（安卓）</h3>
+          <button id="legado-modal-close" class="btn btn-sm" type="button">关闭</button>
+        </div>
+        <p class="modal-desc">仅适用于安卓端「阅读」App。请依次点 ① 和 ② 即可自动导入并加入书架：</p>
+        <div class="modal-actions">
+          <a id="one-click-source" class="btn btn-primary" href="legado://import/bookSource?src=https%3A%2F%2Fnews.fumi.qzz.io%2Flegado-source.json">① 一键导入书源</a>
+          <a id="one-click-bookshelf" class="btn btn-teal" href="legado://import/addToBookshelf?src=https%3A%2F%2Fnews.fumi.qzz.io%2Fdata%2Fcatalog.json">② 一键加入书架</a>
+        </div>
+        <div class="modal-secondary-row">
+          <button id="copy-source-url" class="btn btn-sm" type="button">复制书源链接</button>
+          <button id="copy-source-json" class="btn btn-sm" type="button">复制书源 JSON</button>
+          <a class="btn btn-sm" href="./legado-source.json" download="legado-source.json">下载 .json</a>
+        </div>
+        <p class="modal-tip">提示：如果在聊天软件内置浏览器中打开，请先点右上角选择「在系统浏览器中打开」。</p>
+      </div>
+    </div>
 
     <div id="share-modal" class="modal-backdrop" hidden>
       <div class="modal-box modal-box-wide" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
@@ -61,14 +88,14 @@
             <ul class="share-card-list" id="share-card-list"></ul>
           </div>
         </div>
-        <label for="share-text-box" class="share-label">可编辑分享文案（直接粘贴到 Substack Notes、群聊或社交平台）：</label>
+        <label for="share-text-box" class="share-label">可编辑分享文案（直接粘贴到社交平台、笔记或聊天群）：</label>
         <textarea id="share-text-box" class="share-textarea" rows="7"></textarea>
         <div class="share-modal-actions">
           <button id="share-copy-all" class="btn btn-primary" type="button">复制文案 + 链接</button>
           <button id="share-copy-link" class="btn btn-teal" type="button">仅复制今日链接</button>
           <button id="share-download-img" class="btn" type="button">下载分享卡片图</button>
         </div>
-        <p class="modal-tip">提示：把今日链接单独放在一行贴进 Substack、Telegram 或 Discord，会自动展开带封面与重点摘要的小卡片；也可直接上传下载好的卡片图。</p>
+        <p class="modal-tip">提示：把今日链接单独放在一行贴进支持卡片预览的社交平台或聊天群，会自动展开带横版封面与重点摘要的小卡片；也可直接上传下载好的卡片图。</p>
       </div>
     </div>
 
@@ -78,11 +105,11 @@
           <h3 id="sub-modal-title">独立板块订阅</h3>
           <button id="sub-modal-close" class="btn btn-sm" type="button">关闭</button>
         </div>
-        <p class="modal-desc">可只挑自己感兴趣的板块订阅；使用「阅读」时请依次点该行的「书源」和「书架」，点「RSS」会自动复制订阅网址。</p>
+        <p class="modal-desc">可只挑自己感兴趣的板块订阅：点「RSS」直接复制订阅网址；安卓「阅读」用户可点右侧「书源 / 书架」。</p>
         <div id="section-subs-list" class="sub-section-list">
           <p class="loading-tip">正在加载板块列表…</p>
         </div>
-        <p class="modal-tip">提示：如果在微信等应用内打开，请先点右上角选「在浏览器打开」。</p>
+        <p class="modal-tip">提示：如果在聊天软件内置浏览器中打开，请先点右上角选择「在系统浏览器中打开」。</p>
       </div>
     </div>
 
@@ -95,11 +122,22 @@
             <span id="demo-badge" class="badge badge-amber" hidden>演示样刊</span>
           </div>
           <div class="mode-switch">
+            <button id="search-toggle-btn" class="chip" type="button">搜索</button>
             <button id="mode-grouped" class="chip active" type="button">分板块浏览</button>
             <button id="mode-plain" class="chip" type="button">纯文字播报稿</button>
             <button id="copy-text-btn" class="chip" type="button">复制全文</button>
           </div>
         </div>
+
+        <div id="search-panel" class="search-panel" hidden>
+          <div class="search-input-row">
+            <input id="search-input" class="search-input" type="search" placeholder="输入关键词搜索往期新闻（例如：芯片、讨薪、央行、日本）" />
+            <button id="search-close-btn" class="btn btn-sm" type="button">收起</button>
+          </div>
+          <div id="search-results" class="search-results"></div>
+        </div>
+
+        <div class="listen-hint" id="listen-hint">小提示：点击任意新闻段落，即可从该位置开始用浏览器语音往下朗读。</div>
 
         <article id="issue-article" class="paper-card">
           <p class="loading-tip">正在载入最新晨报…</p>
@@ -117,12 +155,26 @@
         </ul>
       </section>
       <div class="footer-links">
-        <a id="qa-report-link" class="btn btn-sm" href="./qa.html">出稿体检卡</a>
+        <a class="btn btn-sm" href="./about.html">关于与信源</a>
       </div>
     </footer>
   </div>
 
+  <div id="tts-player-bar" class="tts-bar" hidden>
+    <div class="tts-bar-inner">
+      <div class="tts-controls">
+        <button id="tts-prev" class="btn btn-sm" type="button" title="上一段">上段</button>
+        <button id="tts-play-pause" class="btn btn-sm btn-primary" type="button">暂停</button>
+        <button id="tts-next" class="btn btn-sm" type="button" title="下一段">下段</button>
+        <button id="tts-rate" class="btn btn-sm" type="button" title="切换语速">1.0x</button>
+      </div>
+      <div class="tts-status" id="tts-status">准备就绪</div>
+      <button id="tts-close" class="btn btn-sm" type="button">停止</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
+  <script src="./zh-convert.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

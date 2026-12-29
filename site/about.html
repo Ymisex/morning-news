@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>关于与信源 — 朝闻晨报</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-wrap qa-page-wrap">
+    <div class="qa-page-top">
+      <a class="back-link" href="./index.html">← 返回朝闻晨报首页</a>
+      <button id="theme-toggle" class="btn btn-sm" type="button">浅色纸感</button>
+    </div>
+
+    <article class="paper-card about-card">
+      <h1 class="about-title">关于朝闻晨报</h1>
+      <p class="about-lead">不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。</p>
+
+      <h2>编辑原则</h2>
+      <ul>
+        <li><strong>独立平视</strong>：面向身处世界各地的华人读者，客观呈现多方事实与数据分歧，不使用单一境内宣传口径。</li>
+        <li><strong>信源红线</strong>：严格排除官方宣传喉舌、亲北京外宣与法轮功系背景媒体，坚持交叉比对。</li>
+        <li><strong>多语种视野</strong>：不局限于简体中文圈，每日综合英文、日文、韩文、法文、德文、西班牙文、繁体中文与简体中文的一手主流及独立报道。</li>
+        <li><strong>为收听而生</strong>：正文精简为自然短句、零多余符号与空行，支持浏览器直接朗读，也兼容 RSS 阅读器。</li>
+      </ul>
+
+      <h2>主要参考信源类别</h2>
+      <ul>
+        <li><strong>国际主流与多语种媒体</strong>：路透社、美联社、BBC、纽约时报、NPR、金融时报、华尔街日报、经济学人、卫报、德国之声、法广、法国世界报、明镜周刊、西班牙国家报、半岛电视台等。</li>
+        <li><strong>亚太与独立华语媒体</strong>：日经亚洲、日本时报、朝日新闻、每日新闻、韩联社、新加坡亚洲新闻台、中央社、端传媒、报道者、关键评论网、香港自由新闻、联合早报、自由亚洲电台、维权网、民生观察、中国数字时代与404文库、中国人权、雪花新闻、莽莽杂志、低音播客等。</li>
+        <li><strong>科技、科学、二次元与跨学科</strong>：TechCrunch、The Verge、Ars Technica、麻省理工科技评论、Rest of World、Sifted、ITmedia、《自然》、《科学》、量子杂志、德国光谱科学、NASA、动画新闻网、4Gamer、巴哈姆特、IGN、史密森尼杂志、永旺思想杂志、冷门地图奇观等。</li>
+      </ul>
+
+      <h2>版权与免责声明</h2>
+      <p class="about-note">
+        本站内容均为全球公开报道的摘要、交叉整理与中文译写，原始新闻版权归各自报道媒体所有。不同来源对同一事件可能存在表述或统计差异，本站尽量并列呈现，欢迎读者对照原始信源进一步核实。本站内容不代表任何政党、机构或商业团体立场，亦不构成投资、医疗或法律建议。
+      </p>
+    </article>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      var saved = localStorage.getItem('morningpulse-theme');
+      var isDark = saved !== 'light';
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      btn.textContent = isDark ? '浅色纸感' : '深色护眼';
+      btn.addEventListener('click', function () {
+        var nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+        document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
+        localStorage.setItem('morningpulse-theme', nextDark ? 'dark' : 'light');
+        btn.textContent = nextDark ? '浅色纸感' : '深色护眼';
+      });
+    })();
+  </script>
+</body>
+</html>

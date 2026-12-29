@@ -14,6 +14,7 @@ const SOURCES_DIR = path.join(SITE_DIR, 'sources');
 const RSS_DIR = path.join(SITE_DIR, 'rss');
 const SECTION_DATA_DIR = path.join(DATA_DIR, 'sections');
 const CHAPTERS_DIR = path.join(SITE_DIR, 'chapters');
+const ARCHIVE_ISSUES_DIR = path.join(ROOT_DIR, 'archive', 'issues');
 const SETTINGS_PATH = path.join(ROOT_DIR, 'config', 'settings.json');
 
 const SCHEDULE_LABELS = {
@@ -124,7 +125,7 @@ function extractIssueHighlights(issue, limit = 4) {
   return picks;
 }
 
-function buildChapterHtml(issue, settings, linkBase, coverUrl) {
+function buildChapterHtml(issue, settings, linkBase, ogImageUrl) {
   const paragraphs = String(issue.content || '')
     .split('\n')
     .filter(Boolean)
@@ -133,7 +134,7 @@ function buildChapterHtml(issue, settings, linkBase, coverUrl) {
 
   const highlights = extractIssueHighlights(issue, 4);
   const pageUrl = `${linkBase}/chapters/${issue.date}.html`;
-  const metaSummary = `${issue.weekdayZh} · 共 ${issue.qa?.totalItems ?? 0} 条 · 预计朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`;
+  const metaSummary = `${issue.weekdayZh} · 共 ${issue.qa?.totalItems ?? 0} 条 · 预计收听 ${issue.qa?.estimatedMinutes ?? 0} 分钟`;
   const ogDesc = highlights.length
     ? `${metaSummary}｜重点：${highlights.join('；')}`
     : `${metaSummary}｜不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。`;
@@ -148,18 +149,20 @@ function buildChapterHtml(issue, settings, linkBase, coverUrl) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(issue.chapterTitle)} - ${escapeHtml(settings.showName)}</title>
   <meta name="description" content="${escapeHtml(ogDesc)}" />
+  <link rel="icon" type="image/png" href="../favicon.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="${escapeHtml(settings.showName)}" />
   <meta property="og:url" content="${escapeHtml(pageUrl)}" />
   <meta property="og:title" content="${escapeHtml(issue.chapterTitle)}" />
   <meta property="og:description" content="${escapeHtml(ogDesc)}" />
-  <meta property="og:image" content="${escapeHtml(coverUrl)}" />
-  <meta property="og:image:width" content="480" />
-  <meta property="og:image:height" content="679" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeHtml(issue.chapterTitle)}" />
   <meta name="twitter:description" content="${escapeHtml(ogDesc)}" />
-  <meta name="twitter:image" content="${escapeHtml(coverUrl)}" />
+  <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
   <link rel="stylesheet" href="../style.css" />
 </head>
 <body>
@@ -177,7 +180,7 @@ function buildChapterHtml(issue, settings, linkBase, coverUrl) {
 `;
 }
 
-function buildRssXml({ title, link, description, items }) {
+function buildRssXml({ title, link, description, imageUrl = '', items }) {
   const itemsXml = items
     .slice()
     .reverse()
@@ -198,6 +201,10 @@ function buildRssXml({ title, link, description, items }) {
     })
     .join('\n');
 
+  const imageXml = imageUrl
+    ? `    <image>\n      <url>${escapeHtml(imageUrl)}</url>\n      <title>${escapeHtml(title)}</title>\n      <link>${escapeHtml(link)}</link>\n    </image>\n`
+    : '';
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
@@ -206,7 +213,7 @@ function buildRssXml({ title, link, description, items }) {
     <description>${escapeHtml(description)}</description>
     <language>zh-CN</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-${itemsXml}
+${imageXml}${itemsXml}
   </channel>
 </rss>
 `;
@@ -230,13 +237,54 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
   const baseUrl = (explicitBaseUrl || process.env.SITE_BASE_URL || settings.siteBaseUrl || '').replace(/\/+$/, '');
   const linkBase = baseUrl || '.';
   const coverUrl = `${linkBase}/cover.jpg`;
+  const ogShareUrl = `${linkBase}/og-share.jpg`;
 
   await fs.mkdir(ISSUES_DIR, { recursive: true });
   await fs.mkdir(CHAPTERS_DIR, { recursive: true });
   await fs.mkdir(SOURCES_DIR, { recursive: true });
   await fs.mkdir(RSS_DIR, { recursive: true });
   await fs.mkdir(SECTION_DATA_DIR, { recursive: true });
+  await fs.mkdir(ARCHIVE_ISSUES_DIR, { recursive: true });
   await fs.writeFile(path.join(SITE_DIR, '.nojekyll'), '', 'utf8');
+
+  // Step 0: Permanently back up every real issue JSON into ./archive/issues/ (outside ./site)
+  // before rotating anything older than maxDaysOnSite from ./site/.
+  const allIssueFiles = (await fs.readdir(ISSUES_DIR)).filter((f) => f.endsWith('.json')).sort();
+  for (const file of allIssueFiles) {
+    const srcPath = path.join(ISSUES_DIR, file);
+    const dstPath = path.join(ARCHIVE_ISSUES_DIR, file);
+    try {
+      const parsed = JSON.parse(await fs.readFile(srcPath, 'utf8'));
+      if (!parsed || parsed.isDemo) continue;
+      await fs.copyFile(srcPath, dstPath);
+    } catch {
+      // Skip malformed JSON during backup
+    }
+  }
+
+  // Safely prune files older than maxDaysOnSite ONLY after verifying permanent backup exists
+  const maxDaysOnSite = Number(settings.display?.maxDaysOnSite || 180);
+  const cutoffDate = new Date(Date.now() - maxDaysOnSite * 86400 * 1000).toISOString().slice(0, 10);
+  let prunedCount = 0;
+  for (const file of allIssueFiles) {
+    const fileDate = file.replace(/\.json$/, '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fileDate) || fileDate >= cutoffDate) continue;
+    const backupPath = path.join(ARCHIVE_ISSUES_DIR, file);
+    try {
+      await fs.access(backupPath);
+      await fs.rm(path.join(ISSUES_DIR, file), { force: true });
+      await fs.rm(path.join(CHAPTERS_DIR, `${fileDate}.html`), { force: true });
+      for (const sectionMeta of SECTIONS) {
+        await fs.rm(path.join(SECTION_DATA_DIR, sectionMeta.id, 'issues', file), { force: true });
+      }
+      prunedCount += 1;
+    } catch {
+      // Never delete if permanent backup cannot be confirmed
+    }
+  }
+  if (prunedCount > 0) {
+    console.log(`[存档轮换] 已将 ${prunedCount} 期早于 ${cutoffDate} 的网页文件从 ./site 移出，完整备份保留在 ./archive/issues/`);
+  }
 
   const files = (await fs.readdir(ISSUES_DIR)).filter((f) => f.endsWith('.json')).sort();
   const maxIssues = Number(settings.display?.maxIssuesInCatalog || 90);
@@ -246,7 +294,7 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
     const raw = await fs.readFile(path.join(ISSUES_DIR, file), 'utf8');
     const issue = JSON.parse(raw);
     issues.push(issue);
-    await fs.writeFile(path.join(CHAPTERS_DIR, `${issue.date}.html`), buildChapterHtml(issue, settings, linkBase, coverUrl), 'utf8');
+    await fs.writeFile(path.join(CHAPTERS_DIR, `${issue.date}.html`), buildChapterHtml(issue, settings, linkBase, ogShareUrl), 'utf8');
   }
 
   // 1) Full-edition catalog, Legado source & RSS
@@ -310,6 +358,7 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
       title: settings.showName,
       link: linkBase,
       description: settings.bookDescription,
+      imageUrl: coverUrl,
       items: issues.map((issue) => ({
         title: issue.chapterTitle,
         link: `${linkBase}/chapters/${issue.date}.html`,
@@ -436,6 +485,7 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
         title: secBookName,
         link: `${linkBase}/index.html`,
         description: `${settings.showName}「${sectionMeta.name}」独立专栏（${scheduleLabel}更新）`,
+        imageUrl: coverUrl,
         items: secRssItems,
       }),
       'utf8'
@@ -459,6 +509,28 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
   await fs.writeFile(
     path.join(DATA_DIR, 'sections-index.json'),
     JSON.stringify({ updatedAt: new Date().toISOString(), sections: sectionsIndex }, null, 2),
+    'utf8'
+  );
+
+  // 3) Lightweight client-side keyword search index across cataloged issues
+  const searchItems = [];
+  for (const issue of issues.slice().reverse()) {
+    for (const sec of issue.sections || []) {
+      for (const it of sec.items || []) {
+        searchItems.push({
+          date: issue.date,
+          displayDate: issue.displayDate,
+          sectionId: sec.id,
+          sectionName: sec.name,
+          titleKey: String(it.titleKey || '').trim(),
+          excerpt: String(it.text || '').slice(0, 120),
+        });
+      }
+    }
+  }
+  await fs.writeFile(
+    path.join(DATA_DIR, 'search-index.json'),
+    JSON.stringify({ updatedAt: new Date().toISOString(), items: searchItems }),
     'utf8'
   );
 

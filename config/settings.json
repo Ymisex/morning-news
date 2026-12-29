@@ -1,6 +1,6 @@
 {
   "showName": "朝闻晨报",
-  "bookAuthor": "朝闻 AI 编辑部",
+  "bookAuthor": "朝闻编辑部",
   "bookDescription": "不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。多语种主流信源交叉核实，纯文字零广告。周六加播全球前沿科学突破周报，周日加播本周大事回顾、中日韩美二次元产业周报与华语深度精选。",
   "timezone": "America/Los_Angeles",
   "siteBaseUrl": "https://news.fumi.qzz.io",
@@ -32,6 +32,7 @@
   },
   "display": {
     "maxIssuesInCatalog": 90,
+    "maxDaysOnSite": 180,
     "readingCharsPerMinute": 265
   }
 }
