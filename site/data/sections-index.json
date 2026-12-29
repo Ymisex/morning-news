@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T01:36:30.317Z",
+  "updatedAt": "2026-12-29T03:50:41.278Z",
   "sections": [
     {
       "id": "global-politics",
@@ -91,6 +91,19 @@
       "sourceUrl": "https://news.fumi.qzz.io/sources/science-weekly.json",
       "catalogUrl": "https://news.fumi.qzz.io/data/sections/science-weekly/catalog.json",
       "rssUrl": "https://news.fumi.qzz.io/rss/science-weekly.xml"
+    },
+    {
+      "id": "weekly-recap",
+      "name": "本周大事回顾",
+      "schedule": "sunday",
+      "scheduleLabel": "每周日",
+      "chapterCount": 0,
+      "sourcePath": "./sources/weekly-recap.json",
+      "catalogPath": "./data/sections/weekly-recap/catalog.json",
+      "rssPath": "./rss/weekly-recap.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/weekly-recap.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/weekly-recap/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/weekly-recap.xml"
     },
     {
       "id": "acg-weekly",

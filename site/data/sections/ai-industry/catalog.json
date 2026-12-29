@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T01:36:30.312Z",
+  "updatedAt": "2026-12-29T03:50:41.269Z",
   "sectionId": "ai-industry",
   "sectionName": "人工智能产业",
   "schedule": "daily",
@@ -7,7 +7,7 @@
   "books": [
     {
       "name": "朝闻晨报·人工智能产业",
-      "author": "朝闻 AI 编辑部",
+      "author": "朝闻编辑部",
       "kind": "单板块订阅,每日,人工智能产业",
       "intro": "朝闻晨报「人工智能产业」独立专栏（每日更新）。信源：麻省理工科技评论、The Verge、TechCrunch、OpenAI、Hugging Face、Ars Technica、Rest of World（全球科技）、Sifted（欧洲科技）、法国世界报科技版（法文）、ITmedia AI（日文）",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",

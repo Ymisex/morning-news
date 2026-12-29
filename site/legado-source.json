@@ -1,11 +1,11 @@
 [
   {
     "bookSourceName": "朝闻晨报（全集每日播报）",
-    "bookSourceGroup": "每日新闻,微软晓晓",
+    "bookSourceGroup": "每日新闻",
     "bookSourceUrl": "https://news.fumi.qzz.io",
     "bookSourceType": 0,
     "bookUrlPattern": "https://news\\.fumi\\.qzz\\.io/data/catalog\\.json.*",
-    "bookSourceComment": "专为开源阅读 Legado 3.x + 微软晓晓朗读设计的纯文字每日新闻全集书源。",
+    "bookSourceComment": "面向全球华人的每日新闻全集订阅源。",
     "enabled": true,
     "enabledExplore": true,
     "weight": 100,

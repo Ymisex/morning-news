@@ -1,0 +1,21 @@
+{
+  "updatedAt": "2026-12-29T03:50:41.272Z",
+  "sectionId": "weekly-recap",
+  "sectionName": "本周大事回顾",
+  "schedule": "sunday",
+  "scheduleLabel": "每周日",
+  "books": [
+    {
+      "name": "朝闻晨报·本周大事回顾",
+      "author": "朝闻编辑部",
+      "kind": "单板块订阅,每周日,本周大事回顾",
+      "intro": "朝闻晨报「本周大事回顾」独立专栏（每周日更新）。信源：汇总本周七日已核实的多语种主流与独立信源归档（无额外抓取）",
+      "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
+      "latestChapterTitle": "等待下一个每周日更新",
+      "wordCount": "0万字",
+      "bookUrl": "https://news.fumi.qzz.io/data/sections/weekly-recap/catalog.json",
+      "tocUrl": "https://news.fumi.qzz.io/data/sections/weekly-recap/catalog.json"
+    }
+  ],
+  "chapters": []
+}

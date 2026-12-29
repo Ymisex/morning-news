@@ -3,9 +3,14 @@
   <channel>
     <title>朝闻晨报</title>
     <link>https://news.fumi.qzz.io</link>
-    <description>每天旧金山时间早上八点前自动更新的全球与中文定制新闻播报稿。按「开场钩子、重点深讲、快讯速览、自然串场、温暖结语」编排，纯文字零广告，专为「阅读」搭配微软晓晓朗读优化。周六加播全球前沿科学突破周报，周日加播中日韩美二次元产业周报。</description>
+    <description>不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。多语种主流信源交叉核实，纯文字零广告。周六加播全球前沿科学突破周报，周日加播本周大事回顾、中日韩美二次元产业周报与华语深度精选。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Tue, 29 Dec 2026 01:36:30 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 03:50:41 GMT</lastBuildDate>
+    <image>
+      <url>https://news.fumi.qzz.io/cover.jpg</url>
+      <title>朝闻晨报</title>
+      <link>https://news.fumi.qzz.io</link>
+    </image>
     <item>
       <title>2026年12月28日 朝闻晨报</title>
       <link>https://news.fumi.qzz.io/chapters/2026-12-28.html</link>

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T01:36:30.302Z",
+  "updatedAt": "2026-12-29T03:50:41.254Z",
   "sectionId": "global-finance",
   "sectionName": "全球金融与财经",
   "schedule": "daily",
@@ -7,7 +7,7 @@
   "books": [
     {
       "name": "朝闻晨报·全球金融与财经",
-      "author": "朝闻 AI 编辑部",
+      "author": "朝闻编辑部",
       "kind": "单板块订阅,每日,全球金融与财经",
       "intro": "朝闻晨报「全球金融与财经」独立专栏（每日更新）。信源：彭博社、金融时报、华尔街日报、路透财经、经济学人、国际清算银行、法国世界报经济版（法文）、日本经济新闻（日文）、中央社财经（繁中）及联合早报财经",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",

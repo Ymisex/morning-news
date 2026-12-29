@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T01:36:30.315Z",
+  "updatedAt": "2026-12-29T03:50:41.275Z",
   "sectionId": "chinese-deep-weekly",
   "sectionName": "本周华语深度与被删档案精选",
   "schedule": "sunday",
@@ -7,7 +7,7 @@
   "books": [
     {
       "name": "朝闻晨报·本周华语深度与被删档案精选",
-      "author": "朝闻 AI 编辑部",
+      "author": "朝闻编辑部",
       "kind": "单板块订阅,每周日,本周华语深度与被删档案精选",
       "intro": "朝闻晨报「本周华语深度与被删档案精选」独立专栏（每周日更新）。信源：端传媒、报道者、关键评论网、莽莽杂志、低音播客、中国数字时代与404文库（中/英文）、中国人权、雪花新闻深度整理、Rest of World（英文中国调查）",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
