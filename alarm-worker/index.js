@@ -1,7 +1,7 @@
 // Cloudflare Worker 定时闹钟（morning-news-alarm）
 // 作用：每天准点调用 GitHub API 触发「朝闻晨报」workflow_dispatch，彻底绕开 GitHub 自带 cron 丢调度。
 // 只需在 Cloudflare Worker 的「设置 -> 变量和机密」里添加机密 GITHUB_TOKEN（仅授权 Ymisex/morning-news 的 Actions 读写）。
-// 触发器 Cron 表达式：30 13 * * *（UTC 13:30 = 旧金山冬令时 05:30 / 夏令时 06:30）。
+// 触发器 Cron 表达式：30 13 * * *（UTC 13:30 = 美西冬令时 05:30 / 夏令时 06:30）。
 
 export default {
   async scheduled(controller, env, ctx) {

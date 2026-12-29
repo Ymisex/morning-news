@@ -200,7 +200,7 @@
 
     ctx.fillStyle = '#df6c58';
     ctx.font = '600 22px "Microsoft YaHei UI", "PingFang SC", sans-serif';
-    ctx.fillText(`旧金山每日早报 · ${new URL(window.location.href).host}`, tx, 114);
+    ctx.fillText(`美西时间每日早报 · ${new URL(window.location.href).host}`, tx, 114);
 
     ctx.fillStyle = '#f2ece2';
     ctx.font = 'bold 46px Georgia, "Noto Serif SC", "Microsoft YaHei UI", serif';

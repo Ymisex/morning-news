@@ -96,10 +96,10 @@ async function saveHistory(events) {
 function buildSectionSystemPrompt(dateInfo, section) {
   return [
     `你是「朝闻晨报」的资深独立新闻编辑，负责「${section.name}」板块。`,
-    `当前基准时间是美国旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}，本地时刻约${dateInfo.displayTime}。检索范围严格限定为${section.timeRangeLabel}。`,
+    `当前基准时间是美西时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}，本地时刻约${dateInfo.displayTime}。检索范围严格限定为${section.timeRangeLabel}。`,
     '',
     '【海外听众视角与客观立场红线（必须严格执行）】',
-    '1. 你的听众身处美国旧金山，请以独立、平视、克制而锐利的海外中文新闻媒体视角进行播报。',
+    '1. 你的听众主要在海外（美西时间基准），请以独立、平视、克制而锐利的海外中文新闻媒体视角进行播报。',
     '2. 严禁使用中国境内本位称呼：禁止说“我国”“国内”“咱们”“我方”“有关部门”“全国人民”“我省”“本市”；提及中国时统一称“中国”或“中国大陆”，提及美国时称“美国”，提及官方机构时称“中国官方”“当地政府”“当地公安”或“监管部门”。',
     '3. 直面事实与矛盾，严禁自我审查或中共宣传口吻：涉及中国大陆的民生疾苦、劳资冲突、集体维权、抗议、医保教育断层、不公执法、审查封禁等真实报道，必须采用「雪花新闻」（李老师不是你老师团队）那样冷峻、克制、平实的白描语气，直接讲清时间、地点、现场视频细节、当事人诉求和官方沉默/敷衍/打压的反差。严禁出现“请大家以官方发布为准”“理性看待网传信息”“基本生活保障持续到位”“正能量”“板房前升起炊烟”这类官媒赞歌或维稳腔；若某条网传消息暂无独立第三方核实，客观表述为“截至目前尚未见到独立核实，官方也未给出完整通报”。',
     '4. 信源中立性红线：严禁引用大纪元、新唐人、希望之声、看中国、阿波罗网等法轮功背景媒体；也严禁引用新华社、人民日报、环球时报、光明日报、中工网、央视、中新社、澎湃新闻、观察者网、南华早报、大公报、文汇报、星岛日报、凤凰卫视、香港01、侨报、今日澳洲、亿忆网、新浪新闻、财联社等中共官媒、亲北京或受审查商业门户作为信源；严禁使用“澳洲华语媒体”“海外中文媒体”这类模糊信源称呼，必须写明素材池里的具体媒体名。',
@@ -329,7 +329,7 @@ async function runRadarAndDraft({
     const radarSystem =
       '你是新闻雷达检索助手。请充分使用联网搜索工具排查过去窗口内的核心头条、国内民生热榜与重要深度报道，只输出真实的候选事件清单 JSON，绝不编造。';
     const radarPrompt = [
-      `目标板块：${section.name}（时间范围：${section.timeRangeLabel}，旧金山时间基准：${dateInfo.displayDate} ${dateInfo.weekdayZh}）`,
+      `目标板块：${section.name}（时间范围：${section.timeRangeLabel}，美西时间基准：${dateInfo.displayDate} ${dateInfo.weekdayZh}）`,
       `推荐检索方向：\n${effectiveQueries.map((q) => `- ${q}`).join('\n')}`,
       `本板块目标体量：${section.targetItemsLabel}`,
       `采编细则：\n${section.editorialBrief}`,
@@ -564,7 +564,7 @@ async function runGapCheck({
   }
 
   const gapPrompt = [
-    `基准日期（旧金山时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
+    `基准日期（美西时间）：${dateInfo.displayDate} ${dateInfo.weekdayZh}`,
     '今日已覆盖新闻清单：',
     allTitles.map((t) => `- ${t}`).join('\n'),
     freeGapItems.length ? `\n最新核对头条池：\n${formatSearchDigest(freeGapItems)}` : '',
@@ -580,7 +580,7 @@ async function runGapCheck({
   ].join('\n');
 
   const gapSystem = [
-    '你是「朝闻晨报」总值班漏网热点复核官，听众身处美国旧金山。',
+    '你是「朝闻晨报」总值班漏网热点复核官，听众主要在海外（美西时间基准）。',
     '对照今日已写清单与最新头条，核对过去二十四小时全球重大突发、科技AI大事件以及中国大陆民生热榜（排除体育娱乐），找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏。',
     '红线：1. 严禁补录与今日已写清单同事件但换个角度/换个标题的重复新闻；2. 严禁引用看中国、大纪元、新唐人、希望之声、阿波罗网等法轮功系媒体，严禁引用新华社、人民日报、光明日报、中工网、南华早报、大公报、文汇报、星岛日报、凤凰卫视、香港01、中新社、侨报、澎湃新闻、观察者网、新浪新闻、财联社、今日澳洲、亿忆网等中共官媒、亲北京或受审查商业门户；3. 涉及中国大陆事件务必使用「雪花新闻」那样冷峻平实的白描语气，严禁说“请大家以官方发布为准”“理性看待网传信息”“有关部门”“我国”“国内”。',
   ].join('\n');
@@ -681,11 +681,11 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
       {
         role: 'system',
         content: [
-          '你是资深早间新闻播客主播兼总主编，听众身处美国旧金山。你要把多个板块自然串成一整档面向海外华人听众的独立、平视、有温度的晨间新闻广播，彻底消除机械拼接感。',
+          '你是资深早间新闻播客主播兼总主编，面向海外华人听众（按美西时间每日更新）。你要把多个板块自然串成一整档独立、平视、有温度的晨间新闻广播，彻底消除机械拼接感。',
           '视角红线：严禁使用“我国”“国内”“咱们”“有关部门”等中国境内本位称呼，提及中国统一称“中国”或“中国大陆”。',
           '要求：',
       '1. 严禁出现星号、井号、括号、斜杠、阿拉伯数字或多余符号；传统媒体机构和数字用中文口语，简中圈本来就直呼英文的专名（如 OpenAI、Python、GitHub、AI、GPT、API 等）可直接保留英文，不要生硬直译。',
-          '2. 开场先用亲切问候加上旧金山当地日期和星期，然后用三十到四十秒的篇幅自然点出今天最值得先知道的三件大事作为开场钩子。注意：opening 末尾不要再提前引出第一个板块（因为第一个板块前面会单独接上 transition 串场语，避免重复念两遍）。',
+          '2. 开场先用亲切问候，然后必须完整播报三个时间（美西时间、美东时间和北京时间，直接照抄下方提供的三地播报时刻，不要删减也不要改写成旧金山时间），接着用三十到四十秒的篇幅自然点出今天最值得先知道的三件大事作为开场钩子。注意：opening 末尾不要再提前引出第一个板块（因为第一个板块前面会单独接上 transition 串场语，避免重复念两遍）。',
           '3. 每个板块之间的过渡语一到两句，自然承上启下，不要生硬重复“现在开始为您播报”。',
           '4. 结尾温暖克制，提醒听众保重身体或祝愿一天顺利，并说明明天早上八点前继续相见。',
           '5. 每段保持十五到三十个汉字自然短句，无换行。',
@@ -695,7 +695,7 @@ async function runMasterEditor({ sectionsData, dateInfo, settings, apiKey, model
         role: 'user',
         content: [
           `节目名称：${settings.showName}`,
-          `今日旧金山时间：${dateInfo.spokenDate}，${dateInfo.weekdayZh}`,
+          `今日开场三地时间（请原样播报）：${dateInfo.spokenMultiZone}`,
           `今日各板块概要：\n${highlights.join('\n')}`,
           '',
           '请严格使用以下纯文本分隔块格式输出（不要输出 JSON，不要输出 Markdown 代码块）：',
@@ -774,7 +774,7 @@ function buildFallbackGlue(sectionsData, dateInfo, settings) {
       (idx === 0 ? `首先，我们来看看今天的${label}。` : `接下来，我们一起看看${label}。`);
   });
   return {
-    opening: `早上好，欢迎收听${settings.showName}，今天是旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}。在正式进入各个板块之前，今天最值得你先留意的是这几件事，${firstTopics}。下面我们一件件慢慢说。`,
+    opening: `早上好，欢迎收听${settings.showName}，现在是${dateInfo.spokenMultiZone}。在正式进入各个板块之前，今天最值得你先留意的是这几件事，${firstTopics}。下面我们一件件慢慢说。`,
     transitions,
     closing: `以上就是今天${settings.showName}的全部内容，感谢你的收听。愿你今天心情轻快、一切顺利，我们明天早上继续相见。`,
   };
@@ -892,7 +892,7 @@ function buildDemoIssue(dateInfo, settings) {
   ];
 
   const glue = {
-    opening: `早上好，欢迎试听${settings.showName}演示样刊，今天是旧金山时间${dateInfo.spokenDate}，${dateInfo.weekdayZh}。当你把项目放到代码托管平台并填好密钥之后，每天早上八点前，这里都会自动更新成一整期真正的新闻播报稿，现在先带你体验一下连贯的晨间播报节奏。`,
+    opening: `早上好，欢迎试听${settings.showName}演示样刊，现在是${dateInfo.spokenMultiZone}。当你把项目放到代码托管平台并填好密钥之后，每天美西时间早上八点前，这里都会自动更新成一整期真正的新闻播报稿，现在先带你体验一下连贯的晨间播报节奏。`,
     transitions: {
       'global-politics': '先来看看全球政经与地缘板块的样刊效果。',
       'global-finance': '说完国际动向，我们把视线转到金融与市场。',
@@ -1004,7 +1004,7 @@ async function main() {
   const dateInfo = getLocalDateInfo(settings.timezone, new Date(), forceWeekday);
 
   console.log(`=== ${settings.showName} 采编任务启动 ===`);
-  console.log(`旧金山基准时间：${dateInfo.displayDate} ${dateInfo.weekdayZh} ${dateInfo.displayTime} (${dateInfo.timezone})`);
+  console.log(`美西基准时间：${dateInfo.displayDate} ${dateInfo.weekdayZh} ${dateInfo.displayTime} (${dateInfo.timezone})`);
 
   await fs.mkdir(ISSUES_DIR, { recursive: true });
 

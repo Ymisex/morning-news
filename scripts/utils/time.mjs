@@ -41,13 +41,27 @@ const WEEKDAY_ZH = {
   Sunday: '星期日',
 };
 
-/**
- * Returns local calendar date & weekday strictly in the configured timezone
- * (default: America/Los_Angeles / San Francisco time).
- */
-export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Date(), forceWeekday = '') {
+function periodOfDayZh(hour24) {
+  if (hour24 < 5) return '凌晨';
+  if (hour24 < 8) return '早上';
+  if (hour24 < 12) return '上午';
+  if (hour24 < 13) return '中午';
+  if (hour24 < 18) return '下午';
+  return '晚上';
+}
+
+function clockToSpokenZh(hour24, minute) {
+  const period = periodOfDayZh(hour24);
+  let h12 = hour24 % 12;
+  if (h12 === 0) h12 = 12;
+  const hZh = h12 === 2 ? '两' : intToChinese(h12);
+  const mZh = minute === 0 ? '整' : (minute < 10 ? `零${intToChinese(minute)}分` : `${intToChinese(minute)}分`);
+  return `${period}${hZh}点${mZh}`;
+}
+
+function getZoneParts(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -56,14 +70,31 @@ export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Da
     hour12: false,
     weekday: 'long',
   }).formatToParts(date);
-
   const pick = (type) => parts.find((p) => p.type === type)?.value || '';
-  const year = Number(pick('year'));
-  const month = Number(pick('month'));
-  const day = Number(pick('day'));
-  const hour = pick('hour');
-  const minute = pick('minute');
-  const rawWeekday = pick('weekday');
+  const hourRaw = Number(pick('hour'));
+  return {
+    year: Number(pick('year')),
+    month: Number(pick('month')),
+    day: Number(pick('day')),
+    hourNum: hourRaw === 24 ? 0 : hourRaw,
+    minuteNum: Number(pick('minute')),
+    hour: String(hourRaw === 24 ? 0 : hourRaw).padStart(2, '0'),
+    minute: pick('minute'),
+    rawWeekday: pick('weekday'),
+  };
+}
+
+/**
+ * Returns local calendar date & weekday strictly in the configured timezone
+ * (default: America/Los_Angeles / US Pacific Time), plus spoken three-zone
+ * opening timestamp (US Pacific, US Eastern, Beijing).
+ */
+export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Date(), forceWeekday = '') {
+  const pt = getZoneParts(date, timezone);
+  const et = getZoneParts(date, 'America/New_York');
+  const bj = getZoneParts(date, 'Asia/Shanghai');
+
+  const { year, month, day, hour, minute, rawWeekday } = pt;
   const weekdayEn = forceWeekday || rawWeekday;
   const weekdayZh = WEEKDAY_ZH[weekdayEn] || '今日';
 
@@ -71,6 +102,17 @@ export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Da
   const displayDate = `${year}年${month}月${day}日`;
   const spokenDate = `${yearToChinese(year)}年${intToChinese(month)}月${intToChinese(day)}日`;
   const displayTime = `${hour}:${minute}`;
+
+  const ptClock = clockToSpokenZh(pt.hourNum, pt.minuteNum);
+  const etDatePrefix = et.month !== pt.month || et.day !== pt.day
+    ? `${intToChinese(et.month)}月${intToChinese(et.day)}日`
+    : '';
+  const etClock = `${etDatePrefix}${clockToSpokenZh(et.hourNum, et.minuteNum)}`;
+  const bjDatePrefix = bj.month !== pt.month || bj.day !== pt.day
+    ? `${intToChinese(bj.month)}月${intToChinese(bj.day)}日`
+    : '';
+  const bjClock = `${bjDatePrefix}${clockToSpokenZh(bj.hourNum, bj.minuteNum)}`;
+  const spokenMultiZone = `美西时间${spokenDate}${weekdayZh}${ptClock}，美东时间${etClock}，北京时间${bjClock}`;
 
   return {
     timezone,
@@ -80,6 +122,7 @@ export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Da
     isoDate,
     displayDate,
     spokenDate,
+    spokenMultiZone,
     displayTime,
     weekdayEn,
     weekdayZh,
