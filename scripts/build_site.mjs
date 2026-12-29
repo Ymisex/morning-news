@@ -96,12 +96,50 @@ function buildLegadoSource({ bookName, group, sourceUrl, catalogUrl, comment }) 
   ];
 }
 
-function buildChapterHtml(issue, settings) {
+function extractIssueHighlights(issue, limit = 4) {
+  const picks = [];
+  const seen = new Set();
+  const sections = issue.sections || [];
+  // Pass 1: one top deep/first item per section for broad overview
+  for (const sec of sections) {
+    const items = sec.items || [];
+    const chosen = items.find((it) => it.tier === 'deep' && it.titleKey) || items.find((it) => it.titleKey);
+    if (!chosen) continue;
+    const key = String(chosen.titleKey).trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    picks.push(key);
+    if (picks.length >= limit) return picks;
+  }
+  // Pass 2: fill remaining slots
+  for (const sec of sections) {
+    for (const it of sec.items || []) {
+      const key = String(it.titleKey || '').trim();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      picks.push(key);
+      if (picks.length >= limit) return picks;
+    }
+  }
+  return picks;
+}
+
+function buildChapterHtml(issue, settings, linkBase, coverUrl) {
   const paragraphs = String(issue.content || '')
     .split('\n')
     .filter(Boolean)
     .map((p) => `<p>${escapeHtml(p)}</p>`)
     .join('\n');
+
+  const highlights = extractIssueHighlights(issue, 4);
+  const pageUrl = `${linkBase}/chapters/${issue.date}.html`;
+  const metaSummary = `${issue.weekdayZh} · 共 ${issue.qa?.totalItems ?? 0} 条 · 预计朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`;
+  const ogDesc = highlights.length
+    ? `${metaSummary}｜重点：${highlights.join('；')}`
+    : `${metaSummary}｜专为开源「阅读」与微软晓晓朗读优化的每日新闻播报。`;
+  const highlightListHtml = highlights.length
+    ? `<section class="chapter-highlights" aria-label="今日重点"><h2>今日重点速览</h2><ul>${highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul></section>`
+    : '';
 
   return `<!doctype html>
 <html lang="zh-CN" data-theme="dark">
@@ -109,6 +147,19 @@ function buildChapterHtml(issue, settings) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(issue.chapterTitle)} - ${escapeHtml(settings.showName)}</title>
+  <meta name="description" content="${escapeHtml(ogDesc)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="${escapeHtml(settings.showName)}" />
+  <meta property="og:url" content="${escapeHtml(pageUrl)}" />
+  <meta property="og:title" content="${escapeHtml(issue.chapterTitle)}" />
+  <meta property="og:description" content="${escapeHtml(ogDesc)}" />
+  <meta property="og:image" content="${escapeHtml(coverUrl)}" />
+  <meta property="og:image:width" content="480" />
+  <meta property="og:image:height" content="679" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="${escapeHtml(issue.chapterTitle)}" />
+  <meta name="twitter:description" content="${escapeHtml(ogDesc)}" />
+  <meta name="twitter:image" content="${escapeHtml(coverUrl)}" />
   <link rel="stylesheet" href="../style.css" />
 </head>
 <body>
@@ -116,6 +167,7 @@ function buildChapterHtml(issue, settings) {
     <a class="back-link" href="../index.html?date=${encodeURIComponent(issue.date)}">← 返回 ${escapeHtml(settings.showName)} 首页与体检卡</a>
     <h1>${escapeHtml(issue.chapterTitle)}</h1>
     <p class="chapter-meta">${escapeHtml(issue.weekdayZh)} · 共 ${issue.qa?.totalItems ?? 0} 条 · 约 ${issue.qa?.totalChars ?? 0} 字 · 预计晓晓朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟${issue.isDemo ? ' · 演示样刊' : ''}</p>
+    ${highlightListHtml}
     <article class="narration-text">
       ${paragraphs}
     </article>
@@ -194,7 +246,7 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
     const raw = await fs.readFile(path.join(ISSUES_DIR, file), 'utf8');
     const issue = JSON.parse(raw);
     issues.push(issue);
-    await fs.writeFile(path.join(CHAPTERS_DIR, `${issue.date}.html`), buildChapterHtml(issue, settings), 'utf8');
+    await fs.writeFile(path.join(CHAPTERS_DIR, `${issue.date}.html`), buildChapterHtml(issue, settings, linkBase, coverUrl), 'utf8');
   }
 
   // 1) Full-edition catalog, Legado source & RSS

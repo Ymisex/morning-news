@@ -24,6 +24,17 @@
   const subModalRss = document.getElementById('sub-modal-rss');
   const subModalClose = document.getElementById('sub-modal-close');
   const themeToggleBtn = document.getElementById('theme-toggle');
+  const shareTodayBtn = document.getElementById('share-today-btn');
+  const shareModal = document.getElementById('share-modal');
+  const shareModalClose = document.getElementById('share-modal-close');
+  const shareCardDomain = document.getElementById('share-card-domain');
+  const shareCardTitle = document.getElementById('share-card-title');
+  const shareCardMeta = document.getElementById('share-card-meta');
+  const shareCardList = document.getElementById('share-card-list');
+  const shareTextBox = document.getElementById('share-text-box');
+  const shareCopyAllBtn = document.getElementById('share-copy-all');
+  const shareCopyLinkBtn = document.getElementById('share-copy-link');
+  const shareDownloadImgBtn = document.getElementById('share-download-img');
   const toastEl = document.getElementById('toast');
 
   let viewMode = 'grouped';
@@ -61,6 +72,210 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function pickHighlights(issue, limit = 4) {
+    const picks = [];
+    const seen = new Set();
+    const sections = issue.sections || [];
+    for (const sec of sections) {
+      const items = sec.items || [];
+      const chosen = items.find((it) => it.tier === 'deep' && it.titleKey) || items.find((it) => it.titleKey);
+      if (!chosen) continue;
+      const key = String(chosen.titleKey).trim();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      picks.push(key);
+      if (picks.length >= limit) return picks;
+    }
+    for (const sec of sections) {
+      for (const it of sec.items || []) {
+        const key = String(it.titleKey || '').trim();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        picks.push(key);
+        if (picks.length >= limit) return picks;
+      }
+    }
+    return picks;
+  }
+
+  function getChapterShareUrl(issue) {
+    return new URL(`./chapters/${encodeURIComponent(issue.date)}.html`, window.location.href).href;
+  }
+
+  function buildShareText(issue, highlights, chapterUrl) {
+    const showName = showTitleEl.textContent || '朝闻晨报';
+    const meta = `共 ${issue.qa?.totalItems ?? 0} 条 · 预计朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`;
+    const bullets = highlights.map((h) => `• ${h}`).join('\n');
+    return [
+      `【${showName}】${issue.displayDate}（${issue.weekdayZh}）`,
+      meta,
+      '',
+      '今日重点：',
+      bullets || '• 请点击下方链接查看全文',
+      '',
+      chapterUrl,
+    ].join('\n');
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const lines = [];
+    let current = '';
+    for (const ch of String(text || '')) {
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = ch;
+        if (lines.length >= maxLines) break;
+      } else {
+        current = test;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    return lines;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  async function downloadShareCardPng(issue) {
+    const highlights = pickHighlights(issue, 4);
+    const width = 1200;
+    const height = 630;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    // Warm dark editorial backdrop matching site default theme
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    grad.addColorStop(0, '#191612');
+    grad.addColorStop(1, '#24201a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle accent bar
+    ctx.fillStyle = '#df6c58';
+    ctx.fillRect(0, 0, 12, height);
+
+    // Outer inner frame
+    drawRoundedRect(ctx, 42, 38, width - 84, height - 76, 22);
+    ctx.fillStyle = '#1e1b17';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3c342b';
+    ctx.stroke();
+
+    // Cover image
+    const coverImg = await loadImage('./cover.jpg');
+    const coverX = 76;
+    const coverY = 82;
+    const coverW = 290;
+    const coverH = 410;
+    if (coverImg) {
+      ctx.save();
+      drawRoundedRect(ctx, coverX, coverY, coverW, coverH, 16);
+      ctx.clip();
+      ctx.drawImage(coverImg, coverX, coverY, coverW, coverH);
+      ctx.restore();
+    }
+
+    // Text column
+    const tx = 408;
+    const tw = width - tx - 78;
+    const showName = showTitleEl.textContent || '朝闻晨报';
+
+    ctx.fillStyle = '#df6c58';
+    ctx.font = '600 22px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    ctx.fillText(`旧金山每日早报 · ${new URL(window.location.href).host}`, tx, 114);
+
+    ctx.fillStyle = '#f2ece2';
+    ctx.font = 'bold 46px Georgia, "Noto Serif SC", "Microsoft YaHei UI", serif';
+    ctx.fillText(`${issue.displayDate} ${showName}`, tx, 174);
+
+    ctx.fillStyle = '#9fd3cd';
+    ctx.font = '500 23px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    ctx.fillText(
+      `${issue.weekdayZh}  ·  共 ${issue.qa?.totalItems ?? 0} 条  ·  预计晓晓朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`,
+      tx,
+      218
+    );
+
+    ctx.strokeStyle = '#3c342b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx, 242);
+    ctx.lineTo(tx + tw, 242);
+    ctx.stroke();
+
+    ctx.fillStyle = '#c7bcab';
+    ctx.font = '600 21px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    ctx.fillText('今日重点', tx, 282);
+
+    let y = 324;
+    ctx.font = '500 26px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    for (const h of highlights) {
+      const lines = wrapCanvasText(ctx, `• ${h}`, tw, 2);
+      ctx.fillStyle = '#f2ece2';
+      for (const line of lines) {
+        ctx.fillText(line, tx, y);
+        y += 34;
+      }
+      y += 14;
+      if (y > 530) break;
+    }
+
+    ctx.fillStyle = '#938676';
+    ctx.font = '500 20px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    ctx.fillText(`阅读全文与书源：${getChapterShareUrl(issue)}`, coverX, 558);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      showToast('生成卡片图失败，请改用复制链接');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `morning-news-${issue.date}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('已下载分享卡片图，可直接上传到 Substack');
+  }
+
+  function openShareModal() {
+    if (!currentIssue || !shareModal) {
+      showToast('请等待新闻载入后再分享');
+      return;
+    }
+    const highlights = pickHighlights(currentIssue, 4);
+    const chapterUrl = getChapterShareUrl(currentIssue);
+    shareCardDomain.textContent = new URL(chapterUrl).host;
+    shareCardTitle.textContent = currentIssue.chapterTitle || `${currentIssue.displayDate} 朝闻晨报`;
+    shareCardMeta.textContent = `${currentIssue.weekdayZh} · 共 ${currentIssue.qa?.totalItems ?? 0} 条 · 预计朗读 ${currentIssue.qa?.estimatedMinutes ?? 0} 分钟`;
+    shareCardList.innerHTML = highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('');
+    shareTextBox.value = buildShareText(currentIssue, highlights, chapterUrl);
+    shareCopyLinkBtn.setAttribute('data-url', chapterUrl);
+    shareModal.hidden = false;
   }
 
   function initTheme() {
@@ -258,6 +473,26 @@
       await navigator.clipboard.writeText(jsonText);
       showToast('已复制书源 JSON，去「阅读」选剪贴板导入');
     });
+
+    if (shareTodayBtn && shareModal) {
+      shareTodayBtn.addEventListener('click', openShareModal);
+      shareModalClose.addEventListener('click', () => {
+        shareModal.hidden = true;
+      });
+      shareModal.addEventListener('click', (e) => {
+        if (e.target === shareModal) shareModal.hidden = true;
+      });
+      shareCopyAllBtn.addEventListener('click', () => {
+        copyTextSafe(shareTextBox.value || '', '已复制分享文案与今日链接');
+      });
+      shareCopyLinkBtn.addEventListener('click', () => {
+        const u = shareCopyLinkBtn.getAttribute('data-url') || '';
+        if (u) copyTextSafe(u, '已复制今日专属链接（粘贴到 Substack 会自动展开卡片）');
+      });
+      shareDownloadImgBtn.addEventListener('click', () => {
+        if (currentIssue) downloadShareCardPng(currentIssue);
+      });
+    }
 
     if (subModal && subModalClose) {
       subModalClose.addEventListener('click', () => {
