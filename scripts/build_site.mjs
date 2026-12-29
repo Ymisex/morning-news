@@ -136,7 +136,7 @@ function buildChapterHtml(issue, settings, linkBase, coverUrl) {
   const metaSummary = `${issue.weekdayZh} · 共 ${issue.qa?.totalItems ?? 0} 条 · 预计朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`;
   const ogDesc = highlights.length
     ? `${metaSummary}｜重点：${highlights.join('；')}`
-    : `${metaSummary}｜面向全球华人的每日独立新闻简报。`;
+    : `${metaSummary}｜不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。`;
   const highlightListHtml = highlights.length
     ? `<section class="chapter-highlights" aria-label="今日重点"><h2>今日重点速览</h2><ul>${highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul></section>`
     : '';
