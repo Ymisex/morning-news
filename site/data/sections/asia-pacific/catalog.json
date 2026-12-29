@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T23:20:01.628Z",
+  "updatedAt": "2026-12-29T01:01:50.080Z",
   "sectionId": "asia-pacific",
   "sectionName": "亚太与海外华语",
   "schedule": "daily",
@@ -9,10 +9,10 @@
       "name": "朝闻晨报·亚太与海外华语",
       "author": "朝闻 AI 编辑部",
       "kind": "单板块订阅,每日,亚太与海外华语",
-      "intro": "朝闻晨报「亚太与海外华语」独立专栏（每日更新）。信源：日经亚洲、新加坡亚洲新闻台、中央社、法广中文网、德国之声中文网、端传媒、报道者、关键评论网、香港自由新闻、英国广播公司中文网、纽约时报中文网",
+      "intro": "朝闻晨报「亚太与海外华语」独立专栏（每日更新）。信源：路透社、美联社、金融时报、卫报、日经亚洲、日本时报、韩联社、新加坡亚洲新闻台、法广（中/英文）、德国之声（中/英文）、法国世界报（法文）、中央社、端传媒、报道者、关键评论网、香港自由新闻、英国广播公司（中/英文）、纽约时报中文网",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
       "latestChapterTitle": "2026年12月28日 亚太与海外华语",
-      "wordCount": "1.28万字",
+      "wordCount": "1.22万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/asia-pacific/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/asia-pacific/catalog.json"
     }
@@ -47,8 +47,8 @@
       "weekdayZh": "星期一",
       "title": "2026年12月28日 亚太与海外华语",
       "url": "https://news.fumi.qzz.io/data/sections/asia-pacific/issues/2026-12-28.json",
-      "itemCount": 14,
-      "totalChars": 3230
+      "itemCount": 16,
+      "totalChars": 2584
     }
   ]
 }

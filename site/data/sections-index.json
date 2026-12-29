@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T23:20:01.648Z",
+  "updatedAt": "2026-12-29T01:01:50.111Z",
   "sections": [
     {
       "id": "global-politics",
@@ -13,6 +13,19 @@
       "sourceUrl": "https://news.fumi.qzz.io/sources/global-politics.json",
       "catalogUrl": "https://news.fumi.qzz.io/data/sections/global-politics/catalog.json",
       "rssUrl": "https://news.fumi.qzz.io/rss/global-politics.xml"
+    },
+    {
+      "id": "global-hotspots",
+      "name": "全球多领域热点",
+      "schedule": "daily",
+      "scheduleLabel": "每日",
+      "chapterCount": 0,
+      "sourcePath": "./sources/global-hotspots.json",
+      "catalogPath": "./data/sections/global-hotspots/catalog.json",
+      "rssPath": "./rss/global-hotspots.xml",
+      "sourceUrl": "https://news.fumi.qzz.io/sources/global-hotspots.json",
+      "catalogUrl": "https://news.fumi.qzz.io/data/sections/global-hotspots/catalog.json",
+      "rssUrl": "https://news.fumi.qzz.io/rss/global-hotspots.xml"
     },
     {
       "id": "global-finance",
