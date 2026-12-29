@@ -162,6 +162,67 @@ async function runLiveSearch({
   });
 }
 
+async function loadWeeklyArchiveDigest(isoDate, days = 7, todayExtraItems = []) {
+  const cutoff = subtractDaysIso(isoDate, Math.max(0, days - 1));
+  let files = [];
+  try {
+    files = (await fs.readdir(ISSUES_DIR)).filter((f) => f.endsWith('.json')).sort();
+  } catch {
+    return { text: '', dayCount: 0, itemCount: 0, dateRangeLabel: isoDate };
+  }
+
+  const lines = [];
+  const datesUsed = new Set();
+  let itemCount = 0;
+
+  for (const file of files) {
+    const fileDate = file.replace(/\.json$/, '');
+    if (fileDate < cutoff || fileDate > isoDate) continue;
+    try {
+      const issue = JSON.parse(await fs.readFile(path.join(ISSUES_DIR, file), 'utf8'));
+      if (!issue || issue.isDemo) continue;
+      let addedFromFile = 0;
+      for (const sec of issue.sections || []) {
+        if (sec.id === 'weekly-recap' || sec.id === 'serendipity') continue;
+        for (const it of sec.items || []) {
+          const title = String(it.titleKey || '').trim();
+          const excerpt = String(it.text || '').replace(/\s+/g, ' ').slice(0, 125);
+          if (!title && !excerpt) continue;
+          const src = Array.isArray(it.sources) && it.sources.length ? `（${it.sources.slice(0, 3).join('、')}）` : '';
+          lines.push(`[${fileDate}｜${sec.name}] ${title}：${excerpt}${src}`);
+          itemCount += 1;
+          addedFromFile += 1;
+        }
+      }
+      if (addedFromFile > 0) datesUsed.add(fileDate);
+    } catch {
+      // Skip malformed archive file
+    }
+  }
+
+  // Also include earlier items already drafted in today's ongoing Sunday run
+  if (Array.isArray(todayExtraItems) && todayExtraItems.length > 0 && !datesUsed.has(isoDate)) {
+    for (const it of todayExtraItems) {
+      if (it.sectionId === 'weekly-recap' || it.sectionId === 'serendipity') continue;
+      const title = String(it.titleKey || '').trim();
+      const excerpt = String(it.snippet || '').replace(/\s+/g, ' ').slice(0, 125);
+      if (!title && !excerpt) continue;
+      lines.push(`[${isoDate}｜当日已采编] ${title}：${excerpt}`);
+      itemCount += 1;
+    }
+    datesUsed.add(isoDate);
+  }
+
+  const sortedDates = [...datesUsed].sort();
+  const dateRangeLabel = sortedDates.length >= 2
+    ? `${sortedDates[0]} 至 ${sortedDates[sortedDates.length - 1]}（共 ${sortedDates.length} 天）`
+    : (sortedDates[0] || isoDate);
+
+  // Cap at ~24,000 chars to keep token cost negligible (~$0.002 on Claude Haiku 5.5)
+  const text = lines.join('\n').slice(0, 24000);
+  return { text, dayCount: sortedDates.length, itemCount, dateRangeLabel };
+}
+
 async function runRadarAndDraft({
   section,
   dateInfo,
@@ -183,6 +244,7 @@ async function runRadarAndDraft({
     : '（当前是今日第一个板块）';
 
   const isSerendipity = section.id === 'serendipity';
+  const isWeeklyRecap = section.id === 'weekly-recap';
   const dailyDomains = isSerendipity ? pickDailySerendipityDomains(dateInfo.isoDate) : [];
   const effectiveQueries = isSerendipity
     ? dailyDomains.map((d) => `${d.en} recent discovery or story`)
@@ -194,8 +256,17 @@ async function runRadarAndDraft({
 
   let sourceFilteredDuplicates = 0;
 
+  // Weekly recap synthesizes the past 7 days of already-vetted local issue archives ($0 search cost)
+  let weeklyArchive = null;
+  if (isWeeklyRecap) {
+    weeklyArchive = await loadWeeklyArchiveDigest(dateInfo.isoDate, 7, coveredToday);
+    console.log(
+      `  [七日归档汇总] ${section.name} 读取 ${weeklyArchive.dateRangeLabel} 共 ${weeklyArchive.itemCount} 条已核实新闻脉络（$0 联网费）。`
+    );
+  }
+
   // Step A-1: Fetch verified free RSS feeds first ($0 cost!), then strip prior-day duplicates
-  const feedConfig = SECTION_FEEDS[section.id];
+  const feedConfig = isWeeklyRecap ? null : SECTION_FEEDS[section.id];
   let rssItems = [];
   if (feedConfig) {
     console.log(`  [免费RSS抓取] ${section.name}...`);
@@ -211,7 +282,7 @@ async function runRadarAndDraft({
   // Step A-2: Free fresh web search via Tavily (1,000/mo free) and/or Exa ($10/mo free)
   let freeSearchItems = [];
   let freeSearchProviders = [];
-  if (tavilyApiKey || exaApiKey) {
+  if (!isWeeklyRecap && (tavilyApiKey || exaApiKey)) {
     const querySubset = feedConfig?.alwaysWebSearch || isSerendipity
       ? effectiveQueries.slice(0, 3)
       : effectiveQueries.slice(0, 1);
@@ -240,8 +311,10 @@ async function runRadarAndDraft({
     }
   }
 
+  const hasWeeklyArchive = Boolean(isWeeklyRecap && weeklyArchive && weeklyArchive.itemCount >= 5);
   const minRss = Number(settings.openrouter.minRssItemsToSkipSearch ?? 12);
   const enoughFreeSources =
+    hasWeeklyArchive ||
     (feedConfig?.alwaysWebSearch && freeSearchItems.length >= 6) ||
     (!feedConfig?.alwaysWebSearch && (rssItems.length + freeSearchItems.length) >= minRss);
   const needPaidFallbackSearch = !enoughFreeSources;
@@ -299,6 +372,7 @@ async function runRadarAndDraft({
   const freeSearchText = freeSearchItems.length ? formatSearchDigest(freeSearchItems) : '';
   const rssDigestText = rssItems.length ? formatRssDigest(rssItems) : '';
   const radarContext = [
+    hasWeeklyArchive ? `【本周（${weeklyArchive.dateRangeLabel}）已归档真实新闻脉络】\n${weeklyArchive.text}` : '',
     freeSearchText ? `【免费鲜活联网搜索素材】\n${freeSearchText}` : '',
     searchSourceNote ? `【补充联网搜索雷达清单】\n${searchSourceNote}` : '',
     rssDigestText ? `【权威媒体免费订阅一手头条池】\n${rssDigestText}` : '',
@@ -321,8 +395,9 @@ async function runRadarAndDraft({
         '',
         `可用真实素材池：\n${radarContext}`,
         '',
-        `今日前面板块已覆盖清单（严格去重）：\n${todayBlock}`,
-        `最近七天已播报背景的事件（仅在有新进展时跟进）：\n${historyBlock}`,
+        isWeeklyRecap
+          ? '说明：本板块是「本周大事回顾」，专门把本周过去七天已播报过的重要新闻串成完整主线复盘，请放心跨天整合归纳，不要因前几天出现过而回避，但不要在本板块内部自重复。'
+          : `今日前面板块已覆盖清单（严格去重）：\n${todayBlock}\n最近七天已播报背景的事件（仅在有新进展时跟进）：\n${historyBlock}`,
         '',
         '请将同事件的多家报道合并成一条并口语说明信源；绝不编造未出现在素材池里的虚假新闻或数据。',
         '请严格使用以下纯文本分隔块格式输出（绝对不要输出 JSON、不要输出 Markdown 代码块）：',
@@ -350,9 +425,11 @@ async function runRadarAndDraft({
     maxTokens: settings.openrouter.maxTokensPerCall,
   });
 
-  // Hard post-draft deduplication against today's earlier sections and prior 7 days
+  // Hard post-draft deduplication (weekly-recap only deduplicates within itself so it keeps the week's stories)
   let draftRemovedDuplicates = 0;
-  const firstPassDedupe = deduplicateDraftItems(parseDraftItems(draftRes.content), coveredToday, historyEvents);
+  const firstPassDedupe = isWeeklyRecap
+    ? deduplicateDraftItems(parseDraftItems(draftRes.content), [], [])
+    : deduplicateDraftItems(parseDraftItems(draftRes.content), coveredToday, historyEvents);
   let items = firstPassDedupe.kept;
   draftRemovedDuplicates += firstPassDedupe.removed.length;
   if (firstPassDedupe.removed.length > 0) {
@@ -378,6 +455,7 @@ async function runRadarAndDraft({
     ].filter(Boolean);
 
     const canReuseLocalContext =
+      hasWeeklyArchive ||
       (rssItems.length + freeSearchItems.length + radarCandidates.length >= section.minItems) ||
       (evaluation.itemCount >= section.minItems && evaluation.charCount >= section.minChars * 0.85);
     const supplementPrompt = canReuseLocalContext
@@ -412,7 +490,9 @@ async function runRadarAndDraft({
           });
 
       const extraRaw = parseDraftItems(fixRes.content);
-      const extraDedupe = deduplicateDraftItems(extraRaw, [...coveredToday, ...items], historyEvents);
+      const extraDedupe = isWeeklyRecap
+        ? deduplicateDraftItems(extraRaw, items, [])
+        : deduplicateDraftItems(extraRaw, [...coveredToday, ...items], historyEvents);
       draftRemovedDuplicates += extraDedupe.removed.length;
       items.push(...extraDedupe.kept);
       if (isSerendipity && items.length > 3) {
@@ -1040,6 +1120,7 @@ async function main() {
 
       const refreshedCovered = [];
       for (const s of sectionsData) {
+        if (s.sectionId === 'weekly-recap') continue;
         for (const item of s.items || []) {
           if (item.titleKey || item.text) {
             refreshedCovered.push({
@@ -1096,14 +1177,16 @@ async function main() {
           historyEvents,
         });
         sectionsData.push(secResult);
-        for (const item of secResult.items) {
-          if (item.titleKey || item.text) {
-            coveredToday.push({
-              date: dateInfo.isoDate,
-              sectionId: section.id,
-              titleKey: item.titleKey || String(item.text || '').slice(0, 28),
-              snippet: String(item.text || '').slice(0, 360),
-            });
+        if (section.id !== 'weekly-recap') {
+          for (const item of secResult.items) {
+            if (item.titleKey || item.text) {
+              coveredToday.push({
+                date: dateInfo.isoDate,
+                sectionId: section.id,
+                titleKey: item.titleKey || String(item.text || '').slice(0, 28),
+                snippet: String(item.text || '').slice(0, 360),
+              });
+            }
           }
         }
       } catch (err) {
