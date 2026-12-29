@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T03:50:41.248Z",
+  "updatedAt": "2026-12-29T13:40:50.152Z",
   "sectionId": "global-politics",
   "sectionName": "全球政经与地缘",
   "schedule": "daily",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每日,全球政经与地缘",
       "intro": "朝闻晨报「全球政经与地缘」独立专栏（每日更新）。信源：路透社、美联社、英国广播公司、纽约时报、美国全国公共广播电台、德国之声（英/德文）、半岛电视台、法国世界报（法文）、法广（法文）、西班牙国家报（西文）、朝日新闻（日文）",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2026年12月28日 全球政经与地缘",
-      "wordCount": "1.4万字",
+      "latestChapterTitle": "2026年12月29日 全球政经与地缘",
+      "wordCount": "1.82万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/global-politics/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/global-politics/catalog.json"
     }
@@ -49,6 +49,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/global-politics/issues/2026-12-28.json",
       "itemCount": 14,
       "totalChars": 3127
+    },
+    {
+      "date": "2026-12-29",
+      "weekdayZh": "星期二",
+      "title": "2026年12月29日 全球政经与地缘",
+      "url": "https://news.fumi.qzz.io/data/sections/global-politics/issues/2026-12-29.json",
+      "itemCount": 24,
+      "totalChars": 4267
     }
   ]
 }
