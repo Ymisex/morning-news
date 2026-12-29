@@ -34,7 +34,7 @@ function pickSourceTag(block) {
   return { url: decodeXml(m[1] || ''), name: decodeXml(m[2] || '') };
 }
 
-function parseFeedXml(xmlText, feedName, sectionId = '') {
+function parseFeedXml(xmlText, feedName, sectionId = '', isAggregator = false) {
   // Supports RSS 2.0 (<item>), RDF/RSS 1.0 (<item>), and Atom (<entry>)
   const blocks = xmlText.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) || [];
   const items = [];
@@ -45,11 +45,13 @@ function parseFeedXml(xmlText, feedName, sectionId = '') {
 
     const sourceTag = pickSourceTag(block);
     const link = pickTag(block, ['link']);
-    const resolvedSource = sourceTag.name || feedName;
+    // Only trust <source> text as outlet name on aggregator feeds (e.g. Google News);
+    // direct feeds like RFI sometimes put photo credits inside <source>.
+    const resolvedSource = (isAggregator && sourceTag.name) ? sourceTag.name : feedName;
     if (
       isBlockedSource({
         url: sourceTag.url || link,
-        sourceName: sourceTag.name || '',
+        sourceName: isAggregator ? (sourceTag.name || '') : feedName,
         title,
         sectionId,
       })
@@ -89,7 +91,8 @@ async function fetchSingleFeed(feed, sectionId = '') {
       throw new Error(`HTTP ${res.status}`);
     }
     const xml = await res.text();
-    return parseFeedXml(xml, feed.name, sectionId);
+    const isAggregator = /news\.google\.com/i.test(String(feed.url || ''));
+    return parseFeedXml(xml, feed.name, sectionId, isAggregator);
   } finally {
     clearTimeout(timer);
   }
@@ -117,6 +120,7 @@ export async function fetchSectionRss(sectionConfig, { sectionId = '' } = {}) {
   );
 
   const collected = [];
+  const buckets = [];
   let okFeeds = 0;
   const failedFeeds = [];
 
@@ -128,26 +132,42 @@ export async function fetchSectionRss(sectionConfig, { sectionId = '' } = {}) {
       continue;
     }
     okFeeds += 1;
+    const perFeedLimit = Number(feed.max || maxPerFeed);
     const recent = res.value.items
       .filter((item) => !item.timestamp || item.timestamp >= cutoffMs)
       .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-      .slice(0, maxPerFeed);
+      .slice(0, perFeedLimit);
 
     // If strict recency left fewer than 2 items (e.g., slower weekly feed), keep top 3 latest
-    const chosen = recent.length >= 2 ? recent : res.value.items.slice(0, 3);
-    collected.push(...chosen);
+    const chosen = recent.length >= 2 ? recent : res.value.items.slice(0, Math.min(3, perFeedLimit));
+    buckets.push(chosen);
   }
 
-  // Deduplicate by normalized title
+  // Round-robin across feeds so fast high-volume feeds never crowd out other language editions
+  let round = 0;
+  let addedInRound = true;
+  while (addedInRound) {
+    addedInRound = false;
+    for (const bucket of buckets) {
+      if (round < bucket.length) {
+        collected.push(bucket[round]);
+        addedInRound = true;
+      }
+    }
+    round += 1;
+  }
+
+  // Deduplicate by normalized title while preserving round-robin language diversity
   const seen = new Set();
   const unique = [];
-  for (const item of collected.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))) {
+  for (const item of collected) {
     const key = item.title.toLowerCase().replace(/[\s\p{P}]+/gu, '').slice(0, 42);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     unique.push(item);
     if (unique.length >= maxTotal) break;
   }
+  unique.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
   return { items: unique, okFeeds, failedFeeds };
 }
