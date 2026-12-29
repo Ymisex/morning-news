@@ -41,24 +41,6 @@ const WEEKDAY_ZH = {
   Sunday: '星期日',
 };
 
-function periodOfDayZh(hour24) {
-  if (hour24 < 5) return '凌晨';
-  if (hour24 < 8) return '早上';
-  if (hour24 < 12) return '上午';
-  if (hour24 < 13) return '中午';
-  if (hour24 < 18) return '下午';
-  return '晚上';
-}
-
-function clockToSpokenZh(hour24, minute) {
-  const period = periodOfDayZh(hour24);
-  let h12 = hour24 % 12;
-  if (h12 === 0) h12 = 12;
-  const hZh = h12 === 2 ? '两' : intToChinese(h12);
-  const mZh = minute === 0 ? '整' : (minute < 10 ? `零${intToChinese(minute)}分` : `${intToChinese(minute)}分`);
-  return `${period}${hZh}点${mZh}`;
-}
-
 function getZoneParts(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -103,16 +85,10 @@ export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Da
   const spokenDate = `${yearToChinese(year)}年${intToChinese(month)}月${intToChinese(day)}日`;
   const displayTime = `${hour}:${minute}`;
 
-  const ptClock = clockToSpokenZh(pt.hourNum, pt.minuteNum);
-  const etDatePrefix = et.month !== pt.month || et.day !== pt.day
-    ? `${intToChinese(et.month)}月${intToChinese(et.day)}日`
-    : '';
-  const etClock = `${etDatePrefix}${clockToSpokenZh(et.hourNum, et.minuteNum)}`;
-  const bjDatePrefix = bj.month !== pt.month || bj.day !== pt.day
-    ? `${intToChinese(bj.month)}月${intToChinese(bj.day)}日`
-    : '';
-  const bjClock = `${bjDatePrefix}${clockToSpokenZh(bj.hourNum, bj.minuteNum)}`;
-  const spokenMultiZone = `美西时间${spokenDate}${weekdayZh}${ptClock}，美东时间${etClock}，北京时间${bjClock}`;
+  const bjDateStr = bj.year !== pt.year
+    ? `${yearToChinese(bj.year)}年${intToChinese(bj.month)}月${intToChinese(bj.day)}日`
+    : `${intToChinese(bj.month)}月${intToChinese(bj.day)}日`;
+  const spokenDatePair = `美西时间${spokenDate}，北京时间${bjDateStr}`;
 
   return {
     timezone,
@@ -122,7 +98,7 @@ export function getLocalDateInfo(timezone = 'America/Los_Angeles', date = new Da
     isoDate,
     displayDate,
     spokenDate,
-    spokenMultiZone,
+    spokenDatePair,
     displayTime,
     weekdayEn,
     weekdayZh,

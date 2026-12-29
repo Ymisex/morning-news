@@ -3,10 +3,7 @@
   const issueSelect = document.getElementById('issue-select');
   const articleEl = document.getElementById('issue-article');
   const demoBadge = document.getElementById('demo-badge');
-  const qaStatusBadge = document.getElementById('qa-status-badge');
-  const qaSummaryEl = document.getElementById('qa-summary');
-  const qaSectionsEl = document.getElementById('qa-sections');
-  const qaNoteEl = document.getElementById('qa-sanitizer-note');
+  const qaReportLink = document.getElementById('qa-report-link');
   const modeGroupedBtn = document.getElementById('mode-grouped');
   const modePlainBtn = document.getElementById('mode-plain');
   const copyTextBtn = document.getElementById('copy-text-btn');
@@ -209,7 +206,7 @@
     ctx.fillStyle = '#9fd3cd';
     ctx.font = '500 23px "Microsoft YaHei UI", "PingFang SC", sans-serif';
     ctx.fillText(
-      `${issue.weekdayZh}  ·  共 ${issue.qa?.totalItems ?? 0} 条  ·  预计晓晓朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`,
+      `${issue.weekdayZh}  ·  共 ${issue.qa?.totalItems ?? 0} 条  ·  预计收听 ${issue.qa?.estimatedMinutes ?? 0} 分钟`,
       tx,
       218
     );
@@ -291,7 +288,7 @@
     currentIssue = issue;
     demoBadge.hidden = !issue.isDemo;
 
-    const metaLine = `${escapeHtml(issue.weekdayZh)} · 共 ${issue.qa.totalItems} 条 · 约 ${issue.qa.totalChars} 字 · 预计晓晓朗读 ${issue.qa.estimatedMinutes} 分钟 · 模型：${escapeHtml(issue.modelUsed)}`;
+    const metaLine = `${escapeHtml(issue.weekdayZh)} · 共 ${issue.qa.totalItems} 条 · 约 ${issue.qa.totalChars} 字 · 预计收听 ${issue.qa.estimatedMinutes} 分钟`;
 
     if (viewMode === 'plain') {
       const paragraphs = String(issue.content || '')
@@ -345,64 +342,9 @@
       `;
     }
 
-    renderQa(issue);
-  }
-
-  function renderQa(issue) {
-    const qa = issue.qa || {};
-    if (issue.isDemo) {
-      qaStatusBadge.className = 'badge badge-amber';
-      qaStatusBadge.textContent = '演示样刊';
-    } else if (qa.allPassed) {
-      qaStatusBadge.className = 'badge badge-ok';
-      qaStatusBadge.textContent = '全部达标';
-    } else {
-      qaStatusBadge.className = 'badge badge-amber';
-      qaStatusBadge.textContent = '部分需关注';
+    if (qaReportLink) {
+      qaReportLink.href = `./qa.html?date=${encodeURIComponent(issue.date)}`;
     }
-
-    qaSummaryEl.innerHTML = `
-      <div class="qa-stat"><div class="qa-stat-label">当日条数</div><div class="qa-stat-val">${qa.totalItems ?? 0}</div></div>
-      <div class="qa-stat"><div class="qa-stat-label">净字数</div><div class="qa-stat-val">${qa.totalChars ?? 0}</div></div>
-      <div class="qa-stat"><div class="qa-stat-label">预计朗读</div><div class="qa-stat-val">${qa.estimatedMinutes ?? 0} 分</div></div>
-      <div class="qa-stat"><div class="qa-stat-label">漏网补录</div><div class="qa-stat-val">+${qa.gapCheckAdded ?? 0}</div></div>
-    `;
-
-    qaSectionsEl.innerHTML = (qa.sectionResults || [])
-      .map((sec) => {
-        const badge = sec.passed
-          ? '<span class="badge badge-ok">达标</span>'
-          : '<span class="badge badge-amber">提醒</span>';
-        const issuesHtml =
-          sec.issues && sec.issues.length
-            ? `<div class="qa-sec-issues">${sec.issues.map(escapeHtml).join('；')}</div>`
-            : '';
-        const tags = [];
-        if (sec.rssCount) tags.push(`RSS ${sec.rssCount}`);
-        if (sec.freeSearchCount) tags.push(`免费搜 ${sec.freeSearchCount}`);
-        else if (sec.usedWebSearch) tags.push('联网');
-        const sourceTag = tags.length ? ` · ${tags.join('+')}` : '';
-        return `
-          <div class="qa-sec-row">
-            <div class="qa-sec-top"><span>${escapeHtml(sec.sectionName)}</span>${badge}</div>
-            <div class="qa-sec-meta">${sec.itemCount}/${sec.minItems} 条 · ${sec.charCount} 字${sourceTag} · 补写 ${sec.retriesUsed || 0} 次</div>
-            ${issuesHtml}
-          </div>
-        `;
-      })
-      .join('');
-
-    const san = qa.sanitizer || {};
-    const dedupeLine =
-      qa.sourceFilteredDuplicates !== undefined || qa.draftRemovedDuplicates !== undefined
-        ? `<br>隔日与跨板块去重：源头过滤旧闻 <strong>${qa.sourceFilteredDuplicates ?? 0}</strong> 条 · 出稿剔除重复 <strong>${qa.draftRemovedDuplicates ?? 0}</strong> 条。`
-        : '';
-    qaNoteEl.innerHTML = `
-      晓晓格式质检：已自动清洗 <strong>${san.fixes ?? 0}</strong> 处符号/数字；
-      残留空行 <strong>${san.blankLineCount ?? 0}</strong> 处；
-      保留英文专名 <strong>${san.residualAsciiLetters ?? 0}</strong> 处；
-      残留数字 <strong>${san.residualDigits ?? 0}</strong> 处。${dedupeLine}
-    `;
   }
 
   async function loadIssueByDate(date) {

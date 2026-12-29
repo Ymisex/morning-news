@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>出稿体检卡 — 朝闻晨报</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-wrap qa-page-wrap">
+    <div class="qa-page-top">
+      <a class="back-link" href="./index.html">← 返回朝闻晨报首页</a>
+      <div class="head-actions">
+        <select id="qa-issue-select" class="select-input" aria-label="选择期数"></select>
+        <button id="theme-toggle" class="btn btn-sm" type="button">浅色纸感</button>
+      </div>
+    </div>
+
+    <section class="qa-card" aria-label="出稿体检卡">
+      <div class="qa-head">
+        <h1 id="qa-title" class="qa-page-title">出稿体检卡</h1>
+        <span id="qa-status-badge" class="badge">—</span>
+      </div>
+      <div class="qa-summary-grid" id="qa-summary"></div>
+      <div class="qa-sections" id="qa-sections"></div>
+      <div class="qa-note" id="qa-sanitizer-note"></div>
+    </section>
+  </div>
+  <script src="./qa.js"></script>
+</body>
+</html>

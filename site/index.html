@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>朝闻晨报 — 每日 AI 新闻与阅读书源</title>
-  <meta property="og:title" content="朝闻晨报 — 每日 AI 新闻播报" />
+  <title>朝闻晨报 — 面向全球华人的每日独立新闻简报</title>
+  <meta property="og:title" content="朝闻晨报 — 全球华人每日新闻简报" />
   <meta property="og:image" content="https://news.fumi.qzz.io/cover.jpg" />
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -16,7 +16,7 @@
         <div>
           <div class="kicker">美西时间每日八点前更新 · 纯文字零音频存储</div>
           <h1 id="show-title">朝闻晨报</h1>
-          <p class="subtitle">专为开源「阅读」Legado 3.x 与微软晓晓朗读打造的每日新闻播报稿</p>
+          <p class="subtitle" id="site-tagline">面向全球华人的每日独立新闻简报</p>
         </div>
       </div>
       <div class="head-actions">
@@ -85,7 +85,7 @@
       </div>
     </div>
 
-    <div class="layout-grid">
+    <div class="layout-single">
       <main class="main-col">
         <div class="issue-toolbar">
           <div class="toolbar-left">
@@ -95,7 +95,7 @@
           </div>
           <div class="mode-switch">
             <button id="mode-grouped" class="chip active" type="button">分板块浏览</button>
-            <button id="mode-plain" class="chip" type="button">晓晓纯文字稿</button>
+            <button id="mode-plain" class="chip" type="button">纯文字播报稿</button>
             <button id="copy-text-btn" class="chip" type="button">复制全文</button>
           </div>
         </div>
@@ -104,28 +104,21 @@
           <p class="loading-tip">正在载入最新晨报…</p>
         </article>
       </main>
-
-      <aside class="side-col">
-        <section class="qa-card" aria-label="出稿体检卡">
-          <div class="qa-head">
-            <h2>出稿体检卡</h2>
-            <span id="qa-status-badge" class="badge">—</span>
-          </div>
-          <div class="qa-summary-grid" id="qa-summary"></div>
-          <div class="qa-sections" id="qa-sections"></div>
-          <div class="qa-note" id="qa-sanitizer-note"></div>
-        </section>
-
-        <section class="info-card">
-          <h3>更新排期（美西时间）</h3>
-          <ul>
-            <li><strong>每天美西 05:30~06:30 启动</strong>：全球政经 / 全球多领域热点 / 金融财经 / 亚太与海外华人 / 大陆突发与人权民生 / 人工智能 / 破茧未知领域（每日 3 条，禁体育）</li>
-            <li><strong>每周六追加</strong>：全球前沿科学突破周报</li>
-            <li><strong>每周日追加</strong>：本周大事回顾 + 中日韩美二次元产业周报 + 华语深度与被删档案精选</li>
-          </ul>
-        </section>
-      </aside>
     </div>
+
+    <footer class="site-footer">
+      <section class="footer-schedule" aria-label="更新排期">
+        <h3>更新排期（美西时间）</h3>
+        <ul>
+          <li><strong>每天美西 05:30~06:30 启动</strong>：全球政经 / 全球多领域热点 / 金融财经 / 亚太与海外华人 / 大陆突发与人权民生 / 人工智能 / 破茧未知领域（每日 3 条，禁体育）</li>
+          <li><strong>每周六追加</strong>：全球前沿科学突破周报</li>
+          <li><strong>每周日追加</strong>：本周大事回顾 + 中日韩美二次元产业周报 + 华语深度与被删档案精选</li>
+        </ul>
+      </section>
+      <div class="footer-links">
+        <a id="qa-report-link" class="btn btn-sm" href="./qa.html">出稿体检卡</a>
+      </div>
+    </footer>
   </div>
 
   <div id="toast" class="toast" hidden></div>

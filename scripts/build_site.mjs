@@ -136,7 +136,7 @@ function buildChapterHtml(issue, settings, linkBase, coverUrl) {
   const metaSummary = `${issue.weekdayZh} · 共 ${issue.qa?.totalItems ?? 0} 条 · 预计朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟`;
   const ogDesc = highlights.length
     ? `${metaSummary}｜重点：${highlights.join('；')}`
-    : `${metaSummary}｜专为开源「阅读」与微软晓晓朗读优化的每日新闻播报。`;
+    : `${metaSummary}｜面向全球华人的每日独立新闻简报。`;
   const highlightListHtml = highlights.length
     ? `<section class="chapter-highlights" aria-label="今日重点"><h2>今日重点速览</h2><ul>${highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul></section>`
     : '';
@@ -164,9 +164,9 @@ function buildChapterHtml(issue, settings, linkBase, coverUrl) {
 </head>
 <body>
   <main class="chapter-page">
-    <a class="back-link" href="../index.html?date=${encodeURIComponent(issue.date)}">← 返回 ${escapeHtml(settings.showName)} 首页与体检卡</a>
+    <a class="back-link" href="../index.html?date=${encodeURIComponent(issue.date)}">← 返回 ${escapeHtml(settings.showName)} 首页</a>
     <h1>${escapeHtml(issue.chapterTitle)}</h1>
-    <p class="chapter-meta">${escapeHtml(issue.weekdayZh)} · 共 ${issue.qa?.totalItems ?? 0} 条 · 约 ${issue.qa?.totalChars ?? 0} 字 · 预计晓晓朗读 ${issue.qa?.estimatedMinutes ?? 0} 分钟${issue.isDemo ? ' · 演示样刊' : ''}</p>
+    <p class="chapter-meta">${escapeHtml(issue.weekdayZh)} · 共 ${issue.qa?.totalItems ?? 0} 条 · 约 ${issue.qa?.totalChars ?? 0} 字 · 预计收听 ${issue.qa?.estimatedMinutes ?? 0} 分钟${issue.isDemo ? ' · 演示样刊' : ''}</p>
     ${highlightListHtml}
     <article class="narration-text">
       ${paragraphs}
@@ -276,7 +276,7 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
       {
         name: settings.showName,
         author: settings.bookAuthor,
-        kind: '每日新闻,AI简报,晓晓听书',
+        kind: '每日新闻,全球简报,独立媒体',
         intro: settings.bookDescription,
         coverUrl,
         latestChapterTitle: latest ? latest.chapterTitle : '暂无章节',
@@ -294,10 +294,10 @@ export async function rebuildSiteArtifacts(explicitBaseUrl) {
     JSON.stringify(
       buildLegadoSource({
         bookName: `${settings.showName}（全集每日播报）`,
-        group: '每日新闻,微软晓晓',
+        group: '每日新闻',
         sourceUrl: baseUrl,
         catalogUrl,
-        comment: '专为开源阅读 Legado 3.x + 微软晓晓朗读设计的纯文字每日新闻全集书源。',
+        comment: '面向全球华人的每日新闻全集订阅源。',
       }),
       null,
       2
