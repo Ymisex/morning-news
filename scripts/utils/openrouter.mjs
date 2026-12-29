@@ -91,7 +91,7 @@ export function parseDraftItems(rawText) {
     const items = [];
     for (const block of blocks) {
       const getField = (labelPattern) => {
-        const re = new RegExp(`^(?:${labelPattern})\\s*[：:]\\s*([\\s\\S]*?)(?=\\n(?:类别|分类|层级|重要度|事件名|标题|信源|来源|正文|内容)\\s*[：:]|$)`, 'm');
+        const re = new RegExp(`(?:^|\\n)(?:${labelPattern})\\s*[：:]\\s*([\\s\\S]*?)(?=\\n(?:类别|分类|层级|重要度|事件名|标题|信源|来源|正文|内容)\\s*[：:]|<<<END>>>|$)`);
         const m = block.match(re);
         return m ? m[1].replace(/\s*<<<END>>>\s*/g, '').trim() : '';
       };

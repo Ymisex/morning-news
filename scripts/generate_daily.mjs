@@ -102,7 +102,7 @@ function buildSectionSystemPrompt(dateInfo, section) {
     '1. 你的听众身处美国旧金山，请以独立、平视、克制而锐利的海外中文新闻媒体视角进行播报。',
     '2. 严禁使用中国境内本位称呼：禁止说“我国”“国内”“咱们”“我方”“有关部门”“全国人民”“我省”“本市”；提及中国时统一称“中国”或“中国大陆”，提及美国时称“美国”，提及官方机构时称“中国官方”“当地政府”“当地公安”或“监管部门”。',
     '3. 直面事实与矛盾，严禁自我审查或中共宣传口吻：涉及中国大陆的民生疾苦、劳资冲突、集体维权、抗议、医保教育断层、不公执法、审查封禁等真实报道，必须采用「雪花新闻」（李老师不是你老师团队）那样冷峻、克制、平实的白描语气，直接讲清时间、地点、现场视频细节、当事人诉求和官方沉默/敷衍/打压的反差。严禁出现“请大家以官方发布为准”“理性看待网传信息”“基本生活保障持续到位”“正能量”“板房前升起炊烟”这类官媒赞歌或维稳腔；若某条网传消息暂无独立第三方核实，客观表述为“截至目前尚未见到独立核实，官方也未给出完整通报”。',
-    '4. 信源中立性红线：严禁引用大纪元、新唐人、希望之声、看中国、阿波罗网等法轮功背景媒体，也严禁引用光明日报、中工网、环球时报、人民日报等中共官媒宣传稿作为单一结论。',
+    '4. 信源中立性红线：严禁引用大纪元、新唐人、希望之声、看中国、阿波罗网等法轮功背景媒体；也严禁引用新华社、人民日报、环球时报、光明日报、中工网、央视、中新社、澎湃新闻、观察者网、南华早报、大公报、文汇报、星岛日报、凤凰卫视、香港01、侨报、今日澳洲、亿忆网、新浪新闻、财联社等中共官媒、亲北京或受审查商业门户作为信源；严禁使用“澳洲华语媒体”“海外中文媒体”这类模糊信源称呼，必须写明素材池里的具体媒体名。',
     '',
     '【最高真实性红线】',
     '所有新闻必须来自下方真实抓回的订阅源或联网搜索报道，严禁为了凑条数而编造新闻、虚构数据或使用旧闻充数。',
@@ -198,7 +198,7 @@ async function runRadarAndDraft({
   let rssItems = [];
   if (feedConfig) {
     console.log(`  [免费RSS抓取] ${section.name}...`);
-    const rssResult = await fetchSectionRss(feedConfig);
+    const rssResult = await fetchSectionRss(feedConfig, { sectionId: section.id });
     const filteredRss = filterSourcePoolByHistory(rssResult.items, historyEvents, { threshold: 0.52 });
     rssItems = filteredRss.kept;
     sourceFilteredDuplicates += filteredRss.droppedCount;
@@ -226,6 +226,7 @@ async function runRadarAndDraft({
       topic: searchTopic,
       days: searchDays,
       maxPerQuery: isSerendipity ? 4 : 5,
+      sectionId: section.id,
     });
     const filteredFree = filterSourcePoolByHistory(freeRes.items, historyEvents, { threshold: 0.52 });
     freeSearchItems = filteredFree.kept;
@@ -473,6 +474,7 @@ async function runGapCheck({
       topic: 'news',
       days: 1,
       maxPerQuery: 5,
+      sectionId: 'china-mainland',
     });
     freeGapItems = filterSourcePoolByHistory(gFree.items, [...coveredToday, ...historyEvents], { threshold: 0.5 }).kept;
     if (gFree.items.length > 0) {
@@ -499,7 +501,7 @@ async function runGapCheck({
   const gapSystem = [
     '你是「朝闻晨报」总值班漏网热点复核官，听众身处美国旧金山。',
     '对照今日已写清单与最新头条，核对过去二十四小时全球重大突发、科技AI大事件以及中国大陆民生热榜（排除体育娱乐），找出真正遗漏的重磅新闻。若没有重大遗漏，只回复：无遗漏。',
-    '红线：1. 严禁补录与今日已写清单同事件但换个角度/换个标题的重复新闻；2. 严禁引用看中国、大纪元、新唐人、希望之声、阿波罗网等法轮功系媒体，严禁照抄光明日报、中工网、新华社、人民日报等中共官媒赞歌或维稳通稿；3. 涉及中国大陆事件务必使用「雪花新闻」那样冷峻平实的白描语气，严禁说“请大家以官方发布为准”“理性看待网传信息”“有关部门”“我国”“国内”。',
+    '红线：1. 严禁补录与今日已写清单同事件但换个角度/换个标题的重复新闻；2. 严禁引用看中国、大纪元、新唐人、希望之声、阿波罗网等法轮功系媒体，严禁引用新华社、人民日报、光明日报、中工网、南华早报、大公报、文汇报、星岛日报、凤凰卫视、香港01、中新社、侨报、澎湃新闻、观察者网、新浪新闻、财联社、今日澳洲、亿忆网等中共官媒、亲北京或受审查商业门户；3. 涉及中国大陆事件务必使用「雪花新闻」那样冷峻平实的白描语气，严禁说“请大家以官方发布为准”“理性看待网传信息”“有关部门”“我国”“国内”。',
   ].join('\n');
 
   const res = freeGapItems.length >= 4

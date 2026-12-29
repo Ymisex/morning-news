@@ -1,40 +1,6 @@
+import { isBlockedSource } from '../../config/blocklist.mjs';
+
 const SEARCH_TIMEOUT_MS = 15000;
-
-// Hard domain/source blocklist: exclude Falun Gong networks and CCP state propaganda outlets
-const BLOCKED_DOMAINS = [
-  'secretchina.com',
-  'epochtimes.com',
-  'ntdtv.com',
-  'soundofhope.org',
-  'aboluowang.com',
-  'bannedbook.org',
-  'renminbao.com',
-  'zhengjian.org',
-  'minghui.org',
-  'xinhuanet.com',
-  'news.cn',
-  'people.com.cn',
-  'globaltimes.cn',
-  'huanqiu.com',
-  'gmw.cn',
-  'workercn.cn',
-  'chinadaily.com.cn',
-  'cctv.com',
-  'cgtn.com',
-  'cri.cn',
-  'china.com.cn',
-  'thepaper.cn',
-  'guancha.cn',
-];
-
-const BLOCKED_TITLE_MARKERS = ['看中国', '大纪元', '新唐人', '希望之声', '阿波罗网', '光明日报', '中工网', '环球时报', '人民日报', '新华社通稿'];
-
-function isBlockedSearchResult(url = '', title = '') {
-  const lowerUrl = String(url || '').toLowerCase();
-  if (BLOCKED_DOMAINS.some((d) => lowerUrl.includes(d))) return true;
-  if (BLOCKED_TITLE_MARKERS.some((m) => String(title || '').includes(m))) return true;
-  return false;
-}
 
 let tavilyExhausted = false;
 let exaExhausted = false;
@@ -49,6 +15,7 @@ export async function searchTavily({
   topic = 'news',
   maxResults = 6,
   days = 2,
+  sectionId = '',
 }) {
   if (!apiKey || tavilyExhausted) return [];
 
@@ -80,7 +47,7 @@ export async function searchTavily({
 
     const data = await res.json();
     return (data.results || [])
-      .filter((item) => item.title && !isBlockedSearchResult(item.url, item.title))
+      .filter((item) => item.title && !isBlockedSource({ url: item.url, sourceName: extractDomainLabel(item.url), title: item.title, sectionId }))
       .map((item) => ({
         provider: 'Tavily搜索',
         source: extractDomainLabel(item.url),
@@ -102,6 +69,7 @@ export async function searchExa({
   query,
   numResults = 5,
   daysBack = 14,
+  sectionId = '',
 }) {
   if (!apiKey || exaExhausted) return [];
 
@@ -136,7 +104,7 @@ export async function searchExa({
 
     const data = await res.json();
     return (data.results || [])
-      .filter((item) => item.title && !isBlockedSearchResult(item.url, item.title))
+      .filter((item) => item.title && !isBlockedSource({ url: item.url, sourceName: extractDomainLabel(item.url), title: item.title, sectionId }))
       .map((item) => ({
         provider: 'Exa语义搜索',
         source: extractDomainLabel(item.url),
@@ -170,6 +138,19 @@ function extractDomainLabel(rawUrl = '') {
       'cna.com.tw': '中央社',
       'dw.com': '德国之声',
       'rfi.fr': '法广中文网',
+      'rfa.org': '自由亚洲电台',
+      'voachinese.com': '美国之音中文网',
+      'theinitium.com': '端传媒',
+      'twreporter.org': '报道者',
+      'thenewslens.com': '关键评论网',
+      'hongkongfp.com': '香港自由新闻',
+      'chinadigitaltimes.net': '中国数字时代',
+      'hrichina.org': '中国人权',
+      'teacherli.org': '雪花新闻',
+      'wqw2010.blogspot.com': '维权网',
+      'msguancha.com': '民生观察',
+      'abc.net.au': '澳大利亚广播公司',
+      'sbs.com.au': '澳大利亚特别广播服务',
       'techcrunch.com': 'TechCrunch',
       'theverge.com': 'The Verge',
       'technologyreview.com': '麻省理工科技评论',
@@ -198,6 +179,7 @@ export async function runFreeWebQueries({
   topic = 'news',
   days = 2,
   maxPerQuery = 5,
+  sectionId = '',
 }) {
   if ((!tavilyApiKey || tavilyExhausted) && (!exaApiKey || exaExhausted)) {
     return { items: [], usedProviders: [] };
@@ -214,10 +196,10 @@ export async function runFreeWebQueries({
       if (got.length > 0) break;
       try {
         if (engine === 'tavily' && tavilyApiKey && !tavilyExhausted) {
-          got = await searchTavily({ apiKey: tavilyApiKey, query, topic, maxResults: maxPerQuery, days });
+          got = await searchTavily({ apiKey: tavilyApiKey, query, topic, maxResults: maxPerQuery, days, sectionId });
           if (got.length > 0) usedProviders.add('Tavily');
         } else if (engine === 'exa' && exaApiKey && !exaExhausted) {
-          got = await searchExa({ apiKey: exaApiKey, query, numResults: maxPerQuery, daysBack: Math.max(days, 7) });
+          got = await searchExa({ apiKey: exaApiKey, query, numResults: maxPerQuery, daysBack: Math.max(days, 7), sectionId });
           if (got.length > 0) usedProviders.add('Exa');
         }
       } catch (err) {

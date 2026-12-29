@@ -1,10 +1,6 @@
+import { isBlockedSource } from '../../config/blocklist.mjs';
+
 const RSS_TIMEOUT_MS = 10000;
-
-const BLOCKED_RSS_MARKERS = ['看中国', '大纪元', '新唐人', '希望之声', '阿波罗网', '光明日报', '中工网', '环球时报', '人民日报', '新华社', '央视新闻'];
-
-function isBlockedRssTitle(title = '') {
-  return BLOCKED_RSS_MARKERS.some((m) => String(title || '').includes(m));
-}
 
 function decodeXml(input = '') {
   return String(input)
@@ -32,14 +28,34 @@ function pickTag(block, tagNames) {
   return '';
 }
 
-function parseFeedXml(xmlText, sourceName) {
+function pickSourceTag(block) {
+  const m = block.match(/<source(?:\s+[^>]*url=["']([^"']+)["'][^>]*)?>([\s\S]*?)<\/source>/i);
+  if (!m) return { url: '', name: '' };
+  return { url: decodeXml(m[1] || ''), name: decodeXml(m[2] || '') };
+}
+
+function parseFeedXml(xmlText, feedName, sectionId = '') {
   // Supports RSS 2.0 (<item>), RDF/RSS 1.0 (<item>), and Atom (<entry>)
   const blocks = xmlText.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) || [];
   const items = [];
 
   for (const block of blocks) {
     const title = pickTag(block, ['title']);
-    if (!title || isBlockedRssTitle(title)) continue;
+    if (!title) continue;
+
+    const sourceTag = pickSourceTag(block);
+    const link = pickTag(block, ['link']);
+    const resolvedSource = sourceTag.name || feedName;
+    if (
+      isBlockedSource({
+        url: sourceTag.url || link,
+        sourceName: sourceTag.name || '',
+        title,
+        sectionId,
+      })
+    ) {
+      continue;
+    }
 
     const descRaw = pickTag(block, ['description', 'summary', 'content:encoded', 'content']);
     const pubRaw = pickTag(block, ['pubDate', 'dc:date', 'published', 'updated']);
@@ -47,7 +63,7 @@ function parseFeedXml(xmlText, sourceName) {
     const timestamp = pubDate && !Number.isNaN(pubDate.getTime()) ? pubDate.getTime() : 0;
 
     items.push({
-      source: sourceName,
+      source: resolvedSource,
       title: title.slice(0, 180),
       summary: descRaw.slice(0, 260),
       publishedAt: timestamp ? new Date(timestamp).toISOString() : '',
@@ -58,7 +74,7 @@ function parseFeedXml(xmlText, sourceName) {
   return items;
 }
 
-async function fetchSingleFeed(feed) {
+async function fetchSingleFeed(feed, sectionId = '') {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), RSS_TIMEOUT_MS);
   try {
@@ -73,7 +89,7 @@ async function fetchSingleFeed(feed) {
       throw new Error(`HTTP ${res.status}`);
     }
     const xml = await res.text();
-    return parseFeedXml(xml, feed.name);
+    return parseFeedXml(xml, feed.name, sectionId);
   } finally {
     clearTimeout(timer);
   }
@@ -84,7 +100,7 @@ async function fetchSingleFeed(feed) {
  * filters by recency window, deduplicates by normalized headline, and returns
  * a compact, cost-efficient digest ready for LLM curation & narration.
  */
-export async function fetchSectionRss(sectionConfig) {
+export async function fetchSectionRss(sectionConfig, { sectionId = '' } = {}) {
   if (!sectionConfig || !Array.isArray(sectionConfig.feeds) || sectionConfig.feeds.length === 0) {
     return { items: [], okFeeds: 0, failedFeeds: [] };
   }
@@ -96,7 +112,7 @@ export async function fetchSectionRss(sectionConfig) {
   const settled = await Promise.allSettled(
     sectionConfig.feeds.map(async (feed) => ({
       feed,
-      items: await fetchSingleFeed(feed),
+      items: await fetchSingleFeed(feed, sectionId),
     }))
   );
 
