@@ -15,6 +15,7 @@ export function intToChinese(num) {
     const rest = n % 100;
     if (rest === 0) return `${CN_DIGITS[hundreds]}百`;
     if (rest < 10) return `${CN_DIGITS[hundreds]}百零${CN_DIGITS[rest]}`;
+    if (rest < 20) return `${CN_DIGITS[hundreds]}百一${intToChinese(rest)}`;
     return `${CN_DIGITS[hundreds]}百${intToChinese(rest)}`;
   }
   return String(n)
