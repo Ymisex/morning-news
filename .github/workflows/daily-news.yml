@@ -31,10 +31,11 @@ on:
         type: choice
         options:
           - ''
-          - china-mainland
           - global-politics
+          - global-hotspots
           - global-finance
           - asia-pacific
+          - china-mainland
           - ai-industry
           - serendipity
           - science-weekly
