@@ -34,13 +34,7 @@
         <a id="one-click-source" class="btn btn-primary" href="legado://import/bookSource?src=https%3A%2F%2Fnews.fumi.qzz.io%2Flegado-source.json">① 一键导入书源</a>
         <a id="one-click-bookshelf" class="btn btn-teal" href="legado://import/addToBookshelf?src=https%3A%2F%2Fnews.fumi.qzz.io%2Fdata%2Fcatalog.json">② 一键加入书架</a>
         <button id="full-rss-link" class="btn" type="button">RSS 订阅</button>
-      </div>
-
-      <div class="sub-channels">
-        <div class="sub-channels-head">
-          <h3>单独订阅单个板块</h3>
-        </div>
-        <div id="section-subs-grid" class="sub-btn-row"></div>
+        <button id="open-sections-modal-btn" class="btn" type="button">一键订阅独立板块</button>
       </div>
 
       <div class="source-secondary">
@@ -78,18 +72,16 @@
     </div>
 
     <div id="sub-modal" class="modal-backdrop" hidden>
-      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sub-modal-title">
+      <div class="modal-box modal-box-wide" role="dialog" aria-modal="true" aria-labelledby="sub-modal-title">
         <div class="modal-head">
-          <h3 id="sub-modal-title">单独订阅</h3>
+          <h3 id="sub-modal-title">独立板块订阅</h3>
           <button id="sub-modal-close" class="btn btn-sm" type="button">关闭</button>
         </div>
-        <p id="sub-modal-desc" class="modal-desc"></p>
-        <div class="modal-actions">
-          <a id="sub-modal-source" class="btn btn-primary" href="#">① 一键导入该板块书源</a>
-          <a id="sub-modal-bookshelf" class="btn btn-teal" href="#">② 一键加入该板块书架</a>
-          <button id="sub-modal-rss" class="btn" type="button">RSS 订阅该板块</button>
+        <p class="modal-desc">可只挑自己感兴趣的板块订阅；使用「阅读」时请依次点该行的「书源」和「书架」，点「RSS」会自动复制订阅网址。</p>
+        <div id="section-subs-list" class="sub-section-list">
+          <p class="loading-tip">正在加载板块列表…</p>
         </div>
-        <p class="modal-tip">提示：使用「阅读」时请依次点 ① 和 ②；微信内打开请先选「在浏览器打开」。</p>
+        <p class="modal-tip">提示：如果在微信等应用内打开，请先点右上角选「在浏览器打开」。</p>
       </div>
     </div>
 

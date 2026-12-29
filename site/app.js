@@ -15,13 +15,9 @@
   const oneClickSourceLink = document.getElementById('one-click-source');
   const oneClickBookshelfLink = document.getElementById('one-click-bookshelf');
   const fullRssBtn = document.getElementById('full-rss-link');
-  const sectionSubsGrid = document.getElementById('section-subs-grid');
+  const openSectionsModalBtn = document.getElementById('open-sections-modal-btn');
+  const sectionSubsList = document.getElementById('section-subs-list');
   const subModal = document.getElementById('sub-modal');
-  const subModalTitle = document.getElementById('sub-modal-title');
-  const subModalDesc = document.getElementById('sub-modal-desc');
-  const subModalSource = document.getElementById('sub-modal-source');
-  const subModalBookshelf = document.getElementById('sub-modal-bookshelf');
-  const subModalRss = document.getElementById('sub-modal-rss');
   const subModalClose = document.getElementById('sub-modal-close');
   const themeToggleBtn = document.getElementById('theme-toggle');
   const shareTodayBtn = document.getElementById('share-today-btn');
@@ -434,12 +430,6 @@
         copyTextSafe(rssUrl, '已复制全集 RSS 订阅网址');
       });
     }
-    if (subModalRss) {
-      subModalRss.addEventListener('click', () => {
-        const rssUrl = subModalRss.getAttribute('data-rss-url') || '';
-        if (rssUrl) copyTextSafe(rssUrl, '已复制该板块 RSS 订阅网址');
-      });
-    }
 
     modeGroupedBtn.addEventListener('click', () => {
       viewMode = 'grouped';
@@ -495,6 +485,11 @@
     }
 
     if (subModal && subModalClose) {
+      if (openSectionsModalBtn) {
+        openSectionsModalBtn.addEventListener('click', () => {
+          subModal.hidden = false;
+        });
+      }
       subModalClose.addEventListener('click', () => {
         subModal.hidden = true;
       });
@@ -505,33 +500,46 @@
 
     try {
       const secRes = await fetch('./data/sections-index.json');
-      if (secRes.ok && sectionSubsGrid) {
+      if (secRes.ok && sectionSubsList) {
         const secData = await secRes.json();
         const list = secData.sections || [];
-        sectionSubsGrid.innerHTML = list
-          .map(
-            (sec, idx) =>
-              `<button type="button" class="sub-pill-btn" data-sec-idx="${idx}">单独订阅${escapeHtml(sec.name)}</button>`
-          )
-          .join('');
+        if (!list.length) {
+          sectionSubsList.innerHTML = '<p class="loading-tip">暂无独立板块订阅信息。</p>';
+        } else {
+          sectionSubsList.innerHTML = list
+            .map((sec, idx) => {
+              const srcAbs = new URL(sec.sourcePath, window.location.href).href;
+              const catAbs = new URL(sec.catalogPath, window.location.href).href;
+              return `
+                <div class="sub-section-row">
+                  <div class="sub-section-info">
+                    <div class="sub-section-name">${escapeHtml(sec.name)}</div>
+                    <div class="sub-section-meta">${escapeHtml(sec.scheduleLabel)} · 已有 ${sec.chapterCount ?? 0} 期</div>
+                  </div>
+                  <div class="sub-section-actions">
+                    <a class="btn btn-sm btn-primary" href="legado://import/bookSource?src=${encodeURIComponent(srcAbs)}">书源</a>
+                    <a class="btn btn-sm btn-teal" href="legado://import/addToBookshelf?src=${encodeURIComponent(catAbs)}">书架</a>
+                    <button type="button" class="btn btn-sm sub-rss-copy-btn" data-sec-idx="${idx}">RSS</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
 
-        sectionSubsGrid.querySelectorAll('.sub-pill-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const sec = list[Number(btn.getAttribute('data-sec-idx'))];
-            if (!sec || !subModal) return;
-            const srcAbs = new URL(sec.sourcePath, window.location.href).href;
-            const catAbs = new URL(sec.catalogPath, window.location.href).href;
-            subModalTitle.textContent = `单独订阅${sec.name}`;
-            subModalDesc.textContent = `更新频率：${sec.scheduleLabel}（当前已有 ${sec.chapterCount ?? 0} 期）。请选择你要使用的订阅方式：`;
-            subModalSource.href = `legado://import/bookSource?src=${encodeURIComponent(srcAbs)}`;
-            subModalBookshelf.href = `legado://import/addToBookshelf?src=${encodeURIComponent(catAbs)}`;
-            subModalRss.setAttribute('data-rss-url', new URL(sec.rssPath, window.location.href).href);
-            subModal.hidden = false;
+          sectionSubsList.querySelectorAll('.sub-rss-copy-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const sec = list[Number(btn.getAttribute('data-sec-idx'))];
+              if (!sec) return;
+              const rssUrl = new URL(sec.rssPath, window.location.href).href;
+              copyTextSafe(rssUrl, `已复制「${sec.name}」RSS 订阅网址`);
+            });
           });
-        });
+        }
       }
     } catch {
-      // Optional section index unavailable yet
+      if (sectionSubsList) {
+        sectionSubsList.innerHTML = '<p class="loading-tip">未能读取独立板块列表，请稍后刷新重试。</p>';
+      }
     }
 
     try {
