@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T13:40:50.155Z",
+  "updatedAt": "2026-12-30T13:41:29.491Z",
   "sectionId": "global-hotspots",
   "sectionName": "全球多领域热点",
   "schedule": "daily",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每日,全球多领域热点",
       "intro": "朝闻晨报「全球多领域热点」独立专栏（每日更新）。信源：英国广播公司头条、美国全国公共广播电台、纽约时报头版、美联社、连线杂志、新加坡亚洲新闻台、法国世界报头版（法文）、德国明镜周刊（德文）、西班牙国家报（英/西文）、朝日新闻（日文）、端传媒（繁中）",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2026年12月29日 全球多领域热点",
-      "wordCount": "0.55万字",
+      "latestChapterTitle": "2026年12月30日 全球多领域热点",
+      "wordCount": "0.73万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/global-hotspots/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/global-hotspots/catalog.json"
     }
@@ -33,6 +33,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/global-hotspots/issues/2026-12-29.json",
       "itemCount": 10,
       "totalChars": 3450
+    },
+    {
+      "date": "2026-12-30",
+      "weekdayZh": "星期三",
+      "title": "2026年12月30日 全球多领域热点",
+      "url": "https://news.fumi.qzz.io/data/sections/global-hotspots/issues/2026-12-30.json",
+      "itemCount": 10,
+      "totalChars": 1822
     }
   ]
 }
