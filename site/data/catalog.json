@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T13:41:29.410Z",
+  "updatedAt": "2026-12-31T13:41:52.559Z",
   "timezone": "America/Los_Angeles",
   "siteBaseUrl": "https://news.fumi.qzz.io",
   "showName": "朝闻晨报",
@@ -10,8 +10,8 @@
       "kind": "每日新闻,全球简报,独立媒体",
       "intro": "不站队、不洗地、不灌水。每天一份给全球华人的清醒新闻简报。多语种主流信源交叉核实，纯文字零广告。周六加播全球前沿科学突破周报，周日加播本周大事回顾、中日韩美二次元产业周报与华语深度精选。",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2026年12月30日 朝闻晨报",
-      "wordCount": "11.02万字",
+      "latestChapterTitle": "2026年12月31日 朝闻晨报",
+      "wordCount": "12.68万字",
       "bookUrl": "https://news.fumi.qzz.io/data/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/catalog.json"
     }
@@ -88,6 +88,18 @@
       "totalChars": 17581,
       "estimatedMinutes": 66,
       "allPassed": true
+    },
+    {
+      "date": "2026-12-31",
+      "weekdayZh": "星期四",
+      "title": "2026年12月31日 朝闻晨报",
+      "url": "https://news.fumi.qzz.io/data/issues/2026-12-31.json",
+      "htmlUrl": "https://news.fumi.qzz.io/chapters/2026-12-31.html",
+      "isDemo": false,
+      "totalItems": 88,
+      "totalChars": 16571,
+      "estimatedMinutes": 63,
+      "allPassed": false
     }
   ]
 }

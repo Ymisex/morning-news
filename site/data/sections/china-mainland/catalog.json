@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T13:41:29.518Z",
+  "updatedAt": "2026-12-31T13:41:52.601Z",
   "sectionId": "china-mainland",
   "sectionName": "中国大陆突发与社会热点",
   "schedule": "daily",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每日,中国大陆突发与社会热点",
       "intro": "朝闻晨报「中国大陆突发与社会热点」独立专栏（每日更新）。信源：雪花新闻（李老师不是你老师团队整理）、自由亚洲电台（中/英文）、维权网、香港自由新闻、中国数字时代与404文库、中国人权、联合早报，以及路透社、美联社、英国广播公司、卫报、纽约时报、金融时报、法国世界报、朝日新闻、每日新闻、韩联社等外语主流报道",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2026年12月30日 中国大陆突发与社会热点",
-      "wordCount": "1.76万字",
+      "latestChapterTitle": "2026年12月31日 中国大陆突发与社会热点",
+      "wordCount": "1.94万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/china-mainland/catalog.json"
     }
@@ -65,6 +65,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-30.json",
       "itemCount": 22,
       "totalChars": 3026
+    },
+    {
+      "date": "2026-12-31",
+      "weekdayZh": "星期四",
+      "title": "2026年12月31日 中国大陆突发与社会热点",
+      "url": "https://news.fumi.qzz.io/data/sections/china-mainland/issues/2026-12-31.json",
+      "itemCount": 11,
+      "totalChars": 1835
     }
   ]
 }
