@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T13:39:56.774Z",
+  "updatedAt": "2027-01-02T13:43:35.542Z",
   "sectionId": "science-weekly",
   "sectionName": "本周全球前沿科学突破",
   "schedule": "saturday",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每周六,本周全球前沿科学突破",
       "intro": "朝闻晨报「本周全球前沿科学突破」独立专栏（每周六更新）。信源：《自然》、《科学》、科学日报、量子杂志、奇点枢纽、物理资讯网、NASA、法国世界报科学版（法文）、德国光谱科学（德文）",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2026年12月26日 本周全球前沿科学突破",
-      "wordCount": "0.33万字",
+      "latestChapterTitle": "2027年1月2日 本周全球前沿科学突破",
+      "wordCount": "0.72万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/science-weekly/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/science-weekly/catalog.json"
     }
@@ -25,6 +25,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/science-weekly/issues/2026-12-26.json",
       "itemCount": 21,
       "totalChars": 3305
+    },
+    {
+      "date": "2027-01-02",
+      "weekdayZh": "星期六",
+      "title": "2027年1月2日 本周全球前沿科学突破",
+      "url": "https://news.fumi.qzz.io/data/sections/science-weekly/issues/2027-01-02.json",
+      "itemCount": 20,
+      "totalChars": 3850
     }
   ]
 }

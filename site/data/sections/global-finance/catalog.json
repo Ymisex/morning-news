@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T13:39:56.738Z",
+  "updatedAt": "2027-01-02T13:43:35.501Z",
   "sectionId": "global-finance",
   "sectionName": "全球金融与财经",
   "schedule": "daily",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每日,全球金融与财经",
       "intro": "朝闻晨报「全球金融与财经」独立专栏（每日更新）。信源：彭博社、金融时报、华尔街日报、路透财经、经济学人、国际清算银行、法国世界报经济版（法文）、日本经济新闻（日文）、中央社财经（繁中）及联合早报财经",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2027年1月1日 全球金融与财经",
-      "wordCount": "1.73万字",
+      "latestChapterTitle": "2027年1月2日 全球金融与财经",
+      "wordCount": "1.99万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/global-finance/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/global-finance/catalog.json"
     }
@@ -81,6 +81,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/global-finance/issues/2027-01-01.json",
       "itemCount": 14,
       "totalChars": 2241
+    },
+    {
+      "date": "2027-01-02",
+      "weekdayZh": "星期六",
+      "title": "2027年1月2日 全球金融与财经",
+      "url": "https://news.fumi.qzz.io/data/sections/global-finance/issues/2027-01-02.json",
+      "itemCount": 14,
+      "totalChars": 2523
     }
   ]
 }

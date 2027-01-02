@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T13:39:56.751Z",
+  "updatedAt": "2027-01-02T13:43:35.513Z",
   "sectionId": "asia-pacific",
   "sectionName": "亚太与海外华语",
   "schedule": "daily",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每日,亚太与海外华语",
       "intro": "朝闻晨报「亚太与海外华语」独立专栏（每日更新）。信源：路透社、美联社、金融时报、卫报、日经亚洲、日本时报、韩联社、新加坡亚洲新闻台、法广（中/英文）、德国之声（中/英文）、法国世界报（法文）、中央社、端传媒、报道者、关键评论网、香港自由新闻、英国广播公司（中/英文）、纽约时报中文网",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2027年1月1日 亚太与海外华语",
-      "wordCount": "2.38万字",
+      "latestChapterTitle": "2027年1月2日 亚太与海外华语",
+      "wordCount": "2.61万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/asia-pacific/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/asia-pacific/catalog.json"
     }
@@ -81,6 +81,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/asia-pacific/issues/2027-01-01.json",
       "itemCount": 18,
       "totalChars": 3002
+    },
+    {
+      "date": "2027-01-02",
+      "weekdayZh": "星期六",
+      "title": "2027年1月2日 亚太与海外华语",
+      "url": "https://news.fumi.qzz.io/data/sections/asia-pacific/issues/2027-01-02.json",
+      "itemCount": 12,
+      "totalChars": 2312
     }
   ]
 }

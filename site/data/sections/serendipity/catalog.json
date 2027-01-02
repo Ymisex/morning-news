@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T13:39:56.783Z",
+  "updatedAt": "2027-01-02T13:43:35.553Z",
   "sectionId": "serendipity",
   "sectionName": "未知领域与破茧视野",
   "schedule": "daily",
@@ -11,8 +11,8 @@
       "kind": "单板块订阅,每日,未知领域与破茧视野",
       "intro": "朝闻晨报「未知领域与破茧视野」独立专栏（每日更新）。信源：史密森尼杂志、永旺思想杂志、冷门地图奇观、鹦鹉螺跨学科杂志、生命科学网及全球冷门领域真实报道",
       "coverUrl": "https://news.fumi.qzz.io/cover.jpg",
-      "latestChapterTitle": "2027年1月1日 未知领域与破茧视野",
-      "wordCount": "0.71万字",
+      "latestChapterTitle": "2027年1月2日 未知领域与破茧视野",
+      "wordCount": "0.8万字",
       "bookUrl": "https://news.fumi.qzz.io/data/sections/serendipity/catalog.json",
       "tocUrl": "https://news.fumi.qzz.io/data/sections/serendipity/catalog.json"
     }
@@ -73,6 +73,14 @@
       "url": "https://news.fumi.qzz.io/data/sections/serendipity/issues/2027-01-01.json",
       "itemCount": 3,
       "totalChars": 815
+    },
+    {
+      "date": "2027-01-02",
+      "weekdayZh": "星期六",
+      "title": "2027年1月2日 未知领域与破茧视野",
+      "url": "https://news.fumi.qzz.io/data/sections/serendipity/issues/2027-01-02.json",
+      "itemCount": 3,
+      "totalChars": 967
     }
   ]
 }
